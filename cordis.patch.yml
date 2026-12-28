@@ -1,0 +1,19 @@
+# Bundle patch for DSH AI Studio (`dsh-ai-studio`) by Kentaur Soft Inc.
+#
+# Generic defaults safe for any DeepSeek Harness user.
+# Operators running behind a reverse proxy or hosting extra internal services
+# can override `proxy.allowForwardedHeaders`, `proxy.blockedPorts`, and
+# `proxy.allowedPorts` in their deployment's profile `cordis.patch.yml`.
+- insert:
+    - id: dsh-ai-studio
+      name: 'dsh-ai-studio'
+      config:
+        proxy:
+          allowForwardedHeaders: false
+          allowMutations: false
+          allowDynamicWorkspacePorts: true
+        screenshot:
+          enabled: true
+          timeoutMs: 20000
+        tools:
+          enabled: true
