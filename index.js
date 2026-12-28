@@ -233,7 +233,7 @@ export function apply(ctx, rawConfig) {
             return
           }
           const chromeFound = config.screenshot.enabled
-            ? Boolean(await findChromiumBinary(config.screenshot.chromePath))
+            ? Boolean(await findChromiumBinary(config.screenshot.chromePath, { cacheRoot: config.screenshot.chromiumCacheDir || undefined }))
             : false
           const previewManager = await ensurePreviewManager().catch(() => null)
           sendJson(res, 200, {

@@ -6,8 +6,12 @@ Replace `/absolute/path/to/kentaur-ai-studio` and
 `/absolute/path/to/your/app/workspace` with values from your machine. Never commit
 secrets or personal absolute paths to shared repositories.
 
-- `mcp-stdio.example.json` — standard `mcpServers` JSON shape used by Claude Code,
-  Kiro, Warp Agent CLI, Devin CLI, and other MCP clients that read `mcpServers`.
+- `mcp-stdio.example.json` — standard `mcpServers` JSON shape used by MCP clients that read
+  `mcpServers`.
+- Chromium provisioning: `npm run install:chromium` installs a checksum-verified cached
+  Chrome for Testing outside the repo; set `screenshot.chromePath` /
+  `KENTAUR_AI_STUDIO_CHROME_PATH` for a path override or `screenshot.chromiumCacheDir` /
+  `KENTAUR_AI_STUDIO_CHROMIUM_CACHE` to relocate the cache.
 - Per-harness verified install and configuration commands are in
   [`docs/harnesses.md`](../docs/harnesses.md).
 

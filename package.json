@@ -2,7 +2,7 @@
   "name": "kentaur-ai-studio",
   "displayName": "Kentaur AI Studio",
   "version": "0.5.0",
-  "description": "Kentaur AI Studio by Kentaur Soft Inc. \u2014 workspace-scoped live web/app preview, DOM inspector, WYSIWYG screenshot annotation, screenshot evidence tools, and a harness-agnostic MCP stdio server + local web UI core; native DSH plugin included.",
+  "description": "Kentaur AI Studio by Kentaur Soft Inc. \u2014 workspace-scoped live web/app preview, DOM inspector, WYSIWYG screenshot annotation, checksum-verified cached Chromium screenshot evidence tools, and a harness-agnostic MCP stdio server + local web UI core; native DSH plugin included.",
   "author": "Kentaur Soft Inc.",
   "license": "MIT",
   "type": "module",
@@ -77,7 +77,8 @@
     "build:client": "node scripts/build-client.mjs",
     "check:client": "node scripts/build-client.mjs --check",
     "lint": "node scripts/lint.mjs",
-    "typecheck": "node scripts/typecheck.mjs"
+    "typecheck": "node scripts/typecheck.mjs",
+    "install:chromium": "node scripts/install-chromium.mjs"
   },
   "repository": {
     "type": "git",
@@ -89,6 +90,7 @@
   },
   "bin": {
     "kentaur-ai-studio-mcp": "./bin/kentaur-ai-studio-mcp.mjs",
-    "kentaur-ai-studio-ui": "./bin/kentaur-ai-studio-ui.mjs"
+    "kentaur-ai-studio-ui": "./bin/kentaur-ai-studio-ui.mjs",
+    "kentaur-ai-studio-install-chromium": "./scripts/install-chromium.mjs"
   }
 }

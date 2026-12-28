@@ -2,6 +2,10 @@
 
 ## Unreleased — 2026-12-28 security and quality remediation
 
+### Added
+- **Checksum-verified cached Chromium provisioning:** `scripts/install-chromium.mjs` downloads Chrome for Testing `chrome-headless-shell`/`chrome` into a user cache outside the repo, verifies archive SHA-256 against official `SHA256SUMS` (or explicit/manifest hash), rejects checksum mismatches and non-HTTPS remote URLs, records and re-verifies the extracted binary hash, and resolves explicit path override (`screenshot.chromePath` / `KENTAUR_AI_STUDIO_CHROME_PATH`) > verified cache > system browser > legacy Playwright cache. No browser binary is vendored.
+- **REA audit + spec gate:** [`docs/rea-audit-and-gap-spec.md`](docs/rea-audit-and-gap-spec.md) audits `morluto/rea` and proposes an opt-in external MCP/CLI integration spec; no AI Studio expansion code was added pending approval.
+
 ### Security
 - **Isolated preview origin:** previewed apps are served from a separate hostname origin (`<id>.localhost` or configured wildcard preview domain) at `/`; same-origin path-mounted previews and URL rewriting were removed. HTML/JS/CSS bytes are unchanged except for one injected bridge `<script>` tag. WebSocket/HMR upgrades require the exact preview Origin; the preview listener binds loopback and only serves registered random preview Hosts.
 - **Strict access control and cookies:** `POST /kentaur-ai-studio/api/preview` creates TTL/LRU-bounded preview sessions; DSH/SSO cookies and `Authorization` are stripped; upstream `Set-Cookie` loses `Domain` and defaults to host-only `SameSite=Lax`. The bridge and parent client validate both `event.origin` and `event.source` on every postMessage.

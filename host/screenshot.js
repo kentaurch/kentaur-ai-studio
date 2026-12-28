@@ -23,16 +23,12 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 
+import { findChromiumBinary } from './chromium.js'
 import { isSafeWorkspaceRelPath } from './workspace.js'
 
-const LOOPBACK_HOST = '127.0.0.1'
+export { findChromiumBinary } from './chromium.js'
 
-const STATIC_CANDIDATES = [
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-]
+const LOOPBACK_HOST = '127.0.0.1'
 
 const STATIC_MIME = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -51,47 +47,6 @@ const STATIC_MIME = new Map([
   ['.woff2', 'font/woff2'],
   ['.wasm', 'application/wasm'],
 ])
-
-/** Find an installed Chromium/Chrome binary (including Playwright's cached builds). */
-export async function findChromiumBinary(configuredPath = '') {
-  if (configuredPath) {
-    try {
-      await fs.access(configuredPath)
-      return configuredPath
-    } catch {
-      return null
-    }
-  }
-  const home = os.homedir()
-  const pwDir = path.join(home, '.cache', 'ms-playwright')
-  try {
-    const entries = await fs.readdir(pwDir)
-    const chromiumDirs = entries
-      .filter((name) => /^chromium-\d+$/.test(name))
-      .sort()
-      .reverse()
-    for (const dir of chromiumDirs) {
-      const candidate = path.join(pwDir, dir, 'chrome-linux64', 'chrome')
-      try {
-        await fs.access(candidate)
-        return candidate
-      } catch {
-        /* continue */
-      }
-    }
-  } catch {
-    /* no playwright cache */
-  }
-  for (const candidate of STATIC_CANDIDATES) {
-    try {
-      await fs.access(candidate)
-      return candidate
-    } catch {
-      /* continue */
-    }
-  }
-  return null
-}
 
 function clampDim(value, fallback, min, max) {
   const n = Number(value)
@@ -375,7 +330,7 @@ export async function captureLoopbackScreenshot(input) {
   if (!cfg || cfg.enabled !== true) {
     return { ok: false, status: 503, reason: 'screenshot capture is disabled in plugin config' }
   }
-  const binary = await findChromiumBinary(cfg.chromePath)
+  const binary = await findChromiumBinary(cfg.chromePath, { cacheRoot: cfg.chromiumCacheDir || undefined })
   if (!binary) {
     return { ok: false, status: 503, reason: 'no Chromium binary found on host for screenshot capture' }
   }

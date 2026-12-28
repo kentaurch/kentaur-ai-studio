@@ -32,8 +32,10 @@ describe('Kentaur AI Studio package metadata', () => {
     assert.equal(pkg.exports['./package.json'], './package.json')
     assert.equal(pkg.bin['kentaur-ai-studio-mcp'], './bin/kentaur-ai-studio-mcp.mjs')
     assert.equal(pkg.bin['kentaur-ai-studio-ui'], './bin/kentaur-ai-studio-ui.mjs')
+    assert.equal(pkg.bin['kentaur-ai-studio-install-chromium'], './scripts/install-chromium.mjs')
+    assert.equal(pkg.scripts['install:chromium'], 'node scripts/install-chromium.mjs')
     assert.equal(pkg.exports['./local-studio'], './core/local-studio.mjs')
-    for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'core/local-studio.mjs', 'ui/index.html', 'bin/kentaur-ai-studio-mcp.mjs', 'bin/kentaur-ai-studio-ui.mjs', 'host/preview-origin.js', 'host/capture-store.js', 'scripts/build-client.mjs', 'client-src/00-prelude.js']) {
+    for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'core/local-studio.mjs', 'ui/index.html', 'bin/kentaur-ai-studio-mcp.mjs', 'bin/kentaur-ai-studio-ui.mjs', 'host/preview-origin.js', 'host/capture-store.js', 'host/chromium.js', 'scripts/build-client.mjs', 'scripts/install-chromium.mjs', 'docs/rea-audit-and-gap-spec.md', 'client-src/00-prelude.js']) {
       assert.equal(await fs.stat(path.join(ROOT, file)).then(() => true, () => false), true, `${file} missing`)
     }
   })

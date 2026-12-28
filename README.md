@@ -131,8 +131,9 @@ The complete verified install/MCP guide for every GUI-capable harness is in
 - Node.js `>=22` (no runtime npm dependencies).
 - DeepSeek Harness `0.2.1-rc.5` through `0.2.x` for the native plugin (tested on
   `0.2.2-rc.5`).
-- Chromium for `kentaur_ai_studio_screenshot`: a Playwright cache, a system
-  Chrome/Chromium, or an explicit `screenshot.chromePath`.
+- Chromium for `kentaur_ai_studio_screenshot`: an explicit `screenshot.chromePath`/
+  `KENTAUR_AI_STUDIO_CHROME_PATH`, checksum-verified cached Chromium installed by
+  `scripts/install-chromium.mjs`, a detected system Chrome/Chromium, or a legacy Playwright cache.
 - For the harness-agnostic core, any MCP-capable GUI harness (stdio) or a local browser.
 
 ### Install the standalone core (any GUI-capable harness)
@@ -154,6 +155,34 @@ node bin/kentaur-ai-studio-mcp.mjs --workspace /absolute/path/to/your/app
 Each harness-specific verified install command and MCP config snippet is in
 [`docs/harnesses.md`](docs/harnesses.md); the generic JSON starter is
 [`configs/mcp-stdio.example.json`](configs/mcp-stdio.example.json).
+
+### Provision checksum-verified Chromium (optional cache)
+
+No browser binary is vendored in this repository. To install a checksum-verified Chrome for Testing
+`chrome-headless-shell` into the user cache (outside the repo):
+
+```bash
+npm run install:chromium -- --dry-run       # resolve URL + SHA-256 without downloading
+npm run install:chromium                    # download, verify SHA-256, extract, verify binary hash
+node scripts/install-chromium.mjs --print-path
+# pin a version/browser or use an offline manifest/mirror:
+node scripts/install-chromium.mjs --browser chrome --version <known-good-version>
+node scripts/install-chromium.mjs --manifest /path/to/chromium.lock.json
+node scripts/install-chromium.mjs --url https://mirror.example/chromium.zip --sha256 <64-hex> --version local-1
+```
+
+- Downloads come from Chrome for Testing (`chrome-headless-shell` by default; `--browser chrome` for
+  full Chrome). The archive SHA-256 is verified against the official version `SHA256SUMS` (or an
+  explicit `--sha256`/manifest), the extracted binary hash is recorded in `install.json`, and cached
+  binaries are re-verified before use.
+- Cache location defaults to `$XDG_CACHE_HOME/kentaur-ai-studio/chromium`
+  (`~/.cache/kentaur-ai-studio/chromium`); override with `KENTAUR_AI_STUDIO_CHROMIUM_CACHE` or
+  `screenshot.chromiumCacheDir`. Extraction needs `unzip` or `python3 -m zipfile`.
+- Resolution precedence: explicit `screenshot.chromePath` > `KENTAUR_AI_STUDIO_CHROME_PATH` >
+  verified cached Chromium > detected system Chrome/Chromium (Linux/macOS/Windows candidates) >
+  legacy Playwright cache. An invalid explicit path fails closed (no silent fallback).
+- Offline mirrors may use `https://`, `file://`, or loopback `http://127.0.0.1` for tests; remote
+  plain `http://` is rejected. No Chromium binary is committed or packed into the repository.
 
 ### Install the native DSH plugin
 
@@ -294,12 +323,15 @@ static entry, or label:
       retentionMaxFiles: 50          # saved capture PNG retention by count
       retentionMaxAgeMs: 86400000    # and by age
       # chromePath: /absolute/path/to/chrome
+      # chromiumCacheDir: /absolute/path/to/verified-chromium-cache
     tools:
       enabled: true
 ```
 
 Environment overrides: `KENTAUR_AI_STUDIO_PREVIEW_BASE_DOMAIN`, `KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX=1`
-(opt-in), and `KENTAUR_AI_STUDIO_CAPTURE_DIR` (default `$TMPDIR/kentaur-ai-studio-captures`).
+(opt-in), `KENTAUR_AI_STUDIO_CAPTURE_DIR` (default `$TMPDIR/kentaur-ai-studio-captures`),
+`KENTAUR_AI_STUDIO_CHROME_PATH` (explicit browser path override), and
+`KENTAUR_AI_STUDIO_CHROMIUM_CACHE` (verified Chromium cache root).
 
 ### Native HTTP routes (same-origin, connection-admitted)
 

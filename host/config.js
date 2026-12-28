@@ -191,6 +191,7 @@ export function normalizeConfig(raw, runtime = {}) {
     screenshot: {
       enabled: shotIn.enabled !== false,
       chromePath: typeof shotIn.chromePath === 'string' ? shotIn.chromePath.trim() : '',
+      chromiumCacheDir: typeof shotIn.chromiumCacheDir === 'string' ? shotIn.chromiumCacheDir.trim() : '',
       timeoutMs,
       forwardCookies: shotIn.forwardCookies === true,
       maxPending,
