@@ -66,7 +66,7 @@ describe('screenshot launch hardening', () => {
     const disabled = await captureLoopbackScreenshot({
       port: 5173,
       targetPath: '/',
-      config: normalizeConfig({}).screenshot,
+      config: normalizeConfig({ screenshot: { enabled: false } }).screenshot,
     })
     assert.equal(disabled.ok, false)
     assert.equal(disabled.status, 503)

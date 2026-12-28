@@ -32,7 +32,8 @@ function runChromium(binary, url, profileDir) {
   return new Promise((resolve, reject) => {
     const args = [
       '--headless=new',
-      ...(typeof process.getuid === 'function' && process.getuid() === 0 ? ['--no-sandbox'] : []),
+      // Explicit test-only sandbox opt-in so CI containers and root hosts can launch the probe.
+      '--no-sandbox',
       '--disable-gpu',
       '--disable-dev-shm-usage',
       '--no-first-run',
@@ -50,12 +51,12 @@ function runChromium(binary, url, profileDir) {
     child.stderr.on('data', (chunk) => { stderr += chunk.toString('utf8') })
     const timer = setTimeout(() => {
       try { child.kill('SIGKILL') } catch { /* ignore */ }
-      reject(new Error(`Chromium isolation probe timed out: ${stderr.slice(-400)}`))
+      reject(new Error(`Chromium isolation probe timed out: ${stderr.slice(-2000)}`))
     }, 20000)
     child.once('error', (error) => { clearTimeout(timer); reject(error) })
     child.once('exit', (code) => {
       clearTimeout(timer)
-      if (code !== 0) reject(new Error(`Chromium exited ${code}: ${stderr.slice(-400)}`))
+      if (code !== 0) reject(new Error(`Chromium exited ${code}: ${stderr.slice(-2000)}`))
       else resolve(stdout)
     })
   })

@@ -117,7 +117,7 @@ function spawnMcp(args) {
 describe('harness-agnostic local studio core', () => {
   it('discovers a confined static workspace target and serves the local UI', async () => {
     const workspace = await makeWorkspace()
-    const studio = createLocalStudio({ workspace })
+    const studio = createLocalStudio({ workspace, config: { screenshot: { allowNoSandbox: true } } })
     const targets = await studio.resolveTargets(false)
     assert.equal(targets.ok, true)
     assert.equal(targets.hasWorkspace, true)
@@ -235,7 +235,7 @@ describe('harness-agnostic local studio core', () => {
 
   it('serves workspace-scoped targets and screenshots over MCP stdio', async () => {
     const workspace = await makeWorkspace()
-    const mcp = spawnMcp(['--workspace', workspace, '--ui'])
+    const mcp = spawnMcp(['--workspace', workspace, '--ui', '--config', JSON.stringify({ screenshot: { allowNoSandbox: true } })])
     try {
       const init = await mcp.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } })
       assert.equal(init.result.serverInfo.name, 'kentaur-ai-studio')
