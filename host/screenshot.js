@@ -339,6 +339,34 @@ function createCdpClient(wsUrl, timeoutMs) {
 }
 
 /**
+ * Build the Chromium argv for one isolated capture. `--no-sandbox` is only
+ * included when the deployment explicitly opts in (`screenshot.allowNoSandbox`
+ * or `KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX=1`) for root/container environments.
+ */
+export function buildChromiumLaunchArgs(input) {
+  const safe = input && typeof input === 'object' ? input : {}
+  const width = Math.max(1, Number(safe.width) || 1280)
+  const height = Math.max(1, Number(safe.height) || 800)
+  const profileDir = typeof safe.profileDir === 'string' && safe.profileDir !== '' ? safe.profileDir : '/tmp/kas-profile'
+  const args = [
+    '--headless=new',
+    ...(safe.allowNoSandbox === true ? ['--no-sandbox'] : []),
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--hide-scrollbars',
+    '--disable-background-networking',
+    '--disable-extensions',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${profileDir}`,
+    `--window-size=${width},${height}`,
+    ...(safe.colorScheme === 'dark' ? ['--force-dark-mode'] : []),
+    'about:blank',
+  ]
+  return args
+}
+
+/**
  * Capture an exact-state PNG screenshot of a validated loopback port or workspace root.
  * Never forwards DSH cookies; blocks all non-target origins via CDP Fetch interception.
  */
@@ -384,21 +412,13 @@ export async function captureLoopbackScreenshot(input) {
   const tmpDir = await fs.mkdtemp(path.join(baseTmp, 'kas-'))
   const profileDir = path.join(tmpDir, 'p')
 
-  const argv = [
-    '--headless=new',
-    '--no-sandbox',
-    '--disable-gpu',
-    '--disable-dev-shm-usage',
-    '--hide-scrollbars',
-    '--disable-background-networking',
-    '--disable-extensions',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
-    '--remote-debugging-port=0',
-    `--user-data-dir=${profileDir}`,
-    `--window-size=${width},${height}`,
-    ...(colorScheme === 'dark' ? ['--force-dark-mode'] : []),
-    'about:blank',
-  ]
+  const argv = buildChromiumLaunchArgs({
+    width,
+    height,
+    profileDir,
+    colorScheme,
+    allowNoSandbox: cfg.allowNoSandbox === true,
+  })
 
   // Minimal allowlisted environment so host API keys / secrets never enter Chromium
   const safeEnv = {

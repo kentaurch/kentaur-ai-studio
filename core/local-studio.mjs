@@ -2,31 +2,31 @@
  * Harness-agnostic Kentaur AI Studio local core.
  *
  * Shared by the MCP stdio server and the standalone local web UI. Reuses the
- * same workspace-scoped target discovery, confined static workspace server,
- * loopback preview proxy, and hardened Chromium screenshot capture as the native
- * DSH plugin, without requiring DeepSeek Harness services.
+ * same workspace-scoped target discovery, isolated preview-origin server,
+ * and hardened Chromium screenshot capture as the native DSH plugin, without
+ * requiring DeepSeek Harness services.
  *
  * @module kentaur-ai-studio/core/local-studio
  */
 
+import { readFileSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
 import http from 'node:http'
-import os from 'node:os'
 import path from 'node:path'
 
 import { normalizeConfig } from '../host/config.js'
 import { createDynamicPortRegistry, sanitizeTargetPath, validateTargetPort } from '../host/allowlist.js'
-import { createPreviewProxyHandler, createUpgradeProxyHandler } from '../host/proxy.js'
+import { startPreviewOriginManager } from '../host/preview-origin.js'
 import {
-  createWorkspaceStaticHandler,
   discoverWorkspaceEntry,
   readWorkspaceManifest,
   resolveTargetsForSession,
 } from '../host/workspace.js'
-import { BRIDGE_SCRIPT } from '../host/bridge-script.js'
 import { captureLoopbackScreenshot, createCaptureLimiter } from '../host/screenshot.js'
+import { DEFAULT_CAPTURE_DIR, writeCapturePng } from '../host/capture-store.js'
 
-export const KENTAUR_AI_STUDIO_VERSION = '0.5.0'
+const PACKAGE_JSON = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+export const KENTAUR_AI_STUDIO_VERSION = PACKAGE_JSON.version
 export const LOCAL_STUDIO_PREFIX = '/kentaur-ai-studio'
 export const LOCAL_SESSION_ID = 'local'
 export const MCP_SERVER_NAME = 'kentaur-ai-studio'
@@ -129,7 +129,8 @@ function sameOriginPost(req) {
   const host = headerOf(req, 'host')
   if (!origin || !host) return false
   try {
-    return new URL(origin).host === host
+    const parsed = new URL(origin)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.host === host.toLowerCase() : false
   } catch {
     return false
   }
@@ -137,12 +138,13 @@ function sameOriginPost(req) {
 
 /**
  * Create a workspace-scoped local studio core.
- * @param {{ workspace?: string, config?: object, targetCacheTtlMs?: number }} options
+ * @param {{ workspace?: string, config?: object, targetCacheTtlMs?: number, captureDir?: string }} options
  */
 export function createLocalStudio(options = {}) {
   const workspace = path.resolve(options.workspace || process.env.KENTAUR_AI_STUDIO_WORKSPACE || process.cwd())
   const config = normalizeConfig(options.config || {})
   const sessionId = LOCAL_SESSION_ID
+  const captureDir = options.captureDir || process.env.KENTAUR_AI_STUDIO_CAPTURE_DIR || DEFAULT_CAPTURE_DIR
   const ctx = localCtx(workspace)
   const connection = localConnection()
   const captureLimiter = createCaptureLimiter({
@@ -156,6 +158,21 @@ export function createLocalStudio(options = {}) {
   const inflight = new Map()
   const ttlMs = Number.isFinite(options.targetCacheTtlMs) ? Math.max(0, options.targetCacheTtlMs) : TARGET_CACHE_TTL_MS
   let disposed = false
+  let previewManagerPromise = null
+
+  async function ensurePreviewServer() {
+    if (disposed) throw new Error('local studio is disposed')
+    if (previewManagerPromise === null) {
+      previewManagerPromise = startPreviewOriginManager({
+        proxyConfig: config.proxy,
+        previewConfig: config.preview,
+        getDynamicAllowedPorts: () => dynamicAllowedPorts.toSet(),
+        log: () => {},
+      })
+      previewManagerPromise.catch(() => { previewManagerPromise = null })
+    }
+    return previewManagerPromise
+  }
 
   async function assertWorkspace() {
     const stat = await fs.stat(workspace)
@@ -178,29 +195,22 @@ export function createLocalStudio(options = {}) {
         proxyConfig: config.proxy,
         cwdOverride: realWorkspace,
         onDynamicPorts: (ports) => {
-          for (const port of ports) {
-            dynamicAllowedPorts.add([port])
-          }
+          for (const port of ports) dynamicAllowedPorts.add([port])
         },
       })
-      const targets = resolved.targets.map((target) => ({
-        ...target,
-        previewPath: target.kind === 'workspace'
-          ? `${LOCAL_STUDIO_PREFIX}/workspace/${sessionId}/${String(target.defaultPath || '/index.html').replace(/^\//, '')}`
-          : `${LOCAL_STUDIO_PREFIX}/preview/${target.port}${target.defaultPath || '/'}`,
-      }))
       const data = {
         ok: true,
         projectName: resolved.projectName,
         workspace: realWorkspace,
         hasWorkspace: resolved.hasWorkspace,
         defaultTargetId: resolved.defaultTargetId,
-        targets,
+        targets: resolved.targets,
         capabilities: {
           allowMutations: config.proxy.allowMutations,
           screenshot: config.screenshot.enabled,
           forwardCookies: config.screenshot.forwardCookies,
           localCore: true,
+          isolatedPreviewOrigin: true,
         },
       }
       cache.set(realWorkspace, { expiresAt: Date.now() + ttlMs, data })
@@ -212,6 +222,38 @@ export function createLocalStudio(options = {}) {
     } finally {
       inflight.delete(realWorkspace)
     }
+  }
+
+  async function resolvePreviewTarget(input) {
+    const request = input && typeof input === 'object' ? input : {}
+    let target = null
+    if (typeof request.targetId === 'string' && request.targetId.trim() !== '') {
+      const resolved = await resolveTargets(false)
+      target = (resolved.targets || []).find((item) => item.id === request.targetId.trim()) || null
+      if (!target && request.kind !== 'port' && request.kind !== 'workspace') throw new Error('unknown preview target')
+    }
+    const kind = target ? target.kind : request.kind
+    if (kind === 'port') {
+      const rawPort = target ? target.port : request.port
+      const portCheck = validateTargetPort(rawPort, config.proxy, { dynamicAllowedPorts: dynamicAllowedPorts.toSet() })
+      if (!portCheck.ok) throw new Error(portCheck.reason)
+      dynamicAllowedPorts.refresh(portCheck.port)
+      return { kind: 'port', port: portCheck.port }
+    }
+    if (kind === 'workspace') {
+      const realWorkspace = await assertWorkspace()
+      const manifest = await readWorkspaceManifest(realWorkspace)
+      const entry = await discoverWorkspaceEntry(realWorkspace, manifest.manifestEntry)
+      if (!entry) throw new Error('no web index.html found in workspace')
+      return { kind: 'workspace', workspaceRootDir: entry.rootDir, sessionId }
+    }
+    throw new Error('preview target must be a workspace index or validated local port')
+  }
+
+  async function createPreview(input, parentOrigin) {
+    const target = await resolvePreviewTarget(input)
+    const manager = await ensurePreviewServer()
+    return manager.createPreview({ target, parentOrigin })
   }
 
   async function capture(args = {}) {
@@ -272,11 +314,13 @@ export function createLocalStudio(options = {}) {
         shot = await captureLoopbackScreenshot({ ...common, port: portCheck.port })
       }
       if (!shot.ok) return { ok: false, error: shot.reason, status: shot.status }
-      const captureDir = path.join(os.tmpdir(), 'kentaur-ai-studio-captures')
-      await fs.mkdir(captureDir, { recursive: true })
-      const filePath = path.join(captureDir, `${sessionId}-${Date.now()}.png`)
       const base64 = shot.dataUrl.slice(shot.dataUrl.indexOf(',') + 1)
-      await fs.writeFile(filePath, Buffer.from(base64, 'base64'), { mode: 0o600 })
+      const filePath = await writeCapturePng(
+        captureDir,
+        `${sessionId}-${Date.now()}.png`,
+        Buffer.from(base64, 'base64'),
+        { maxFiles: config.screenshot.retentionMaxFiles, maxAgeMs: config.screenshot.retentionMaxAgeMs },
+      )
       return {
         ok: true,
         path: filePath,
@@ -299,40 +343,6 @@ export function createLocalStudio(options = {}) {
     }
   }
 
-  function createHandlers() {
-    const previewPrefix = `${LOCAL_STUDIO_PREFIX}/preview`
-    const workspacePrefix = `${LOCAL_STUDIO_PREFIX}/workspace`
-    const bridgePath = `${LOCAL_STUDIO_PREFIX}/bridge.js`
-    const previewHandler = createPreviewProxyHandler({
-      connection,
-      proxyConfig: config.proxy,
-      proxyEnabled: true,
-      proxyDisabledReason: '',
-      previewPrefix,
-      bridgePath,
-      getDynamicAllowedPorts: () => dynamicAllowedPorts.toSet(),
-      log: () => {},
-    })
-    const upgradeHandler = createUpgradeProxyHandler({
-      connection,
-      proxyConfig: config.proxy,
-      proxyEnabled: true,
-      proxyDisabledReason: '',
-      previewPrefix,
-      getDynamicAllowedPorts: () => dynamicAllowedPorts.toSet(),
-      log: () => {},
-    })
-    const workspaceHandler = createWorkspaceStaticHandler({
-      ctx,
-      connection,
-      proxyConfig: config.proxy,
-      workspacePrefix,
-      bridgePath,
-      log: () => {},
-    })
-    return { previewPrefix, workspacePrefix, bridgePath, previewHandler, upgradeHandler, workspaceHandler }
-  }
-
   async function dispose() {
     if (disposed) return
     disposed = true
@@ -349,6 +359,15 @@ export function createLocalStudio(options = {}) {
     dynamicAllowedPorts.clear()
     cache.clear()
     inflight.clear()
+    if (previewManagerPromise !== null) {
+      try {
+        const manager = await previewManagerPromise
+        await manager.close()
+      } catch {
+        /* ignore */
+      }
+      previewManagerPromise = null
+    }
   }
 
   return {
@@ -356,8 +375,9 @@ export function createLocalStudio(options = {}) {
     sessionId,
     config,
     resolveTargets,
+    createPreview,
     capture,
-    createHandlers,
+    ensurePreviewServer,
     dispose,
     get uiPrefix() { return LOCAL_STUDIO_PREFIX },
   }
@@ -365,7 +385,7 @@ export function createLocalStudio(options = {}) {
 
 /**
  * Start the harness-agnostic local web UI for a workspace.
- * @param {{ workspace?: string, port?: number, host?: string, config?: object }} options
+ * @param {{ workspace?: string, port?: number, host?: string, config?: object, studio?: object }} options
  */
 export async function startLocalStudioUi(options = {}) {
   const studio = options.studio || createLocalStudio(options)
@@ -373,7 +393,6 @@ export async function startLocalStudioUi(options = {}) {
   if (host !== '127.0.0.1' && host !== 'localhost' && host !== '::1') {
     throw new Error('Kentaur AI Studio local UI must bind to a loopback host')
   }
-  const handlers = studio.createHandlers()
   const html = await fs.readFile(UI_HTML_URL, 'utf8')
   let uiUrl = ''
 
@@ -401,6 +420,7 @@ export async function startLocalStudioUi(options = {}) {
         return
       }
       if (url.pathname === `${LOCAL_STUDIO_PREFIX}/api/health`) {
+        const preview = await studio.ensurePreviewServer().catch(() => null)
         sendJson(res, 200, {
           ok: true,
           name: 'Kentaur AI Studio',
@@ -408,13 +428,42 @@ export async function startLocalStudioUi(options = {}) {
           mode: 'local-mcp-core',
           workspace: studio.workspace,
           uiUrl,
-          capabilities: { proxy: true, screenshot: studio.config.screenshot.enabled, websocket: true },
+          previewPort: preview ? preview.port : null,
+          capabilities: {
+            proxy: true,
+            screenshot: studio.config.screenshot.enabled,
+            websocket: true,
+            isolatedPreviewOrigin: true,
+          },
         })
         return
       }
       if (url.pathname === `${LOCAL_STUDIO_PREFIX}/api/targets`) {
         const resolved = await studio.resolveTargets(url.searchParams.get('refresh') === '1')
         sendJson(res, 200, { ...resolved, uiUrl })
+        return
+      }
+      if (url.pathname === `${LOCAL_STUDIO_PREFIX}/api/preview`) {
+        if (method !== 'POST') {
+          sendText(res, 405, 'method not allowed')
+          return
+        }
+        if (!sameOriginPost(req) || headerOf(req, 'x-kentaur-ai-studio') !== '1') {
+          sendJson(res, 403, { ok: false, error: 'same-origin request with x-kentaur-ai-studio: 1 is required' })
+          return
+        }
+        const parsed = await readJsonBody(req)
+        if (!parsed.ok) {
+          sendJson(res, parsed.status, { ok: false, error: parsed.reason })
+          return
+        }
+        const parentOrigin = headerOf(req, 'origin')
+        try {
+          const preview = await studio.createPreview(parsed.body, parentOrigin)
+          sendJson(res, 200, { ok: true, ...preview })
+        } catch (error) {
+          sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : String(error) })
+        }
         return
       }
       if (url.pathname === `${LOCAL_STUDIO_PREFIX}/api/screenshot`) {
@@ -435,39 +484,12 @@ export async function startLocalStudioUi(options = {}) {
         sendJson(res, result.ok ? 200 : 400, result)
         return
       }
-      if (url.pathname === handlers.bridgePath) {
-        res.writeHead(200, {
-          'Content-Type': 'text/javascript; charset=utf-8',
-          'Content-Length': String(Buffer.byteLength(BRIDGE_SCRIPT)),
-          'Cache-Control': 'no-store',
-          'Referrer-Policy': 'no-referrer',
-          'X-Content-Type-Options': 'nosniff',
-        })
-        res.end(method === 'HEAD' ? undefined : BRIDGE_SCRIPT)
-        return
-      }
-      if (url.pathname.startsWith(`${handlers.previewPrefix}/`)) {
-        handlers.previewHandler(req, res)
-        return
-      }
-      if (url.pathname.startsWith(`${handlers.workspacePrefix}/`)) {
-        await handlers.workspaceHandler(req, res)
-        return
-      }
       sendJson(res, 404, { ok: false, error: 'not found' })
     } catch (error) {
       if (!res.headersSent) {
         sendJson(res, 500, { ok: false, error: error instanceof Error ? error.message : String(error) })
       }
     }
-  })
-
-  server.on('upgrade', (req, socket, head) => {
-    if (!requireLoopbackHost(req)) {
-      socket.destroy()
-      return
-    }
-    handlers.upgradeHandler(req, socket, head)
   })
 
   await new Promise((resolve, reject) => {

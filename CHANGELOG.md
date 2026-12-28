@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — 2026-12-28 security and quality remediation
+
+### Security
+- **Isolated preview origin:** previewed apps are served from a separate hostname origin (`<id>.localhost` or configured wildcard preview domain) at `/`; same-origin path-mounted previews and URL rewriting were removed. HTML/JS/CSS bytes are unchanged except for one injected bridge `<script>` tag. WebSocket/HMR upgrades require the exact preview Origin; the preview listener binds loopback and only serves registered random preview Hosts.
+- **Strict access control and cookies:** `POST /kentaur-ai-studio/api/preview` creates TTL/LRU-bounded preview sessions; DSH/SSO cookies and `Authorization` are stripped; upstream `Set-Cookie` loses `Domain` and defaults to host-only `SameSite=Lax`. The bridge and parent client validate both `event.origin` and `event.source` on every postMessage.
+- **Screenshot hardening and retention:** `--no-sandbox` is emitted only when explicitly opted in (`screenshot.allowNoSandbox` / `KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX=1`); saved capture PNGs live in a `0700` directory with `0600` files and count/age retention pruning.
+- **Browser isolation test** (`test/browser-isolation.test.mjs`, skips only when Chromium is absent) proves preview scripts cannot access parent/studio state while bridge inspect and screenshots still work.
+
+### Changed
+- **Version from `package.json`:** host/MCP/core read the package version instead of hardcoding it.
+- **Modular client source:** `client.js` is generated from seven readable parts under `client-src/` (`npm run build:client`, freshness checked by `npm run check`).
+- **Lint/typecheck:** dependency-free `npm run lint` and `npm run typecheck` (syntax, safety hygiene, import/export contract, package target checks); GitHub Actions CI runs them on Node 22/24.
+- **Docs:** README/SECURITY updated for isolated preview origins, root serving, cookie separation, preview config and new routes.
+
+
 ## 0.5.0 — 2026-12-22
 
 Kentaur AI Studio rebrand, harness-agnostic core, and toolbar/design refresh.

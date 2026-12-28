@@ -153,7 +153,7 @@
     tablet: { label: 'Tablet', width: 768, height: 1024 },
     mobile: { label: 'Mobile', width: 390, height: 844 }
   };
-  var state = { targets: [], currentId: '', viewport: 'desktop', path: '/', uiUrl: '' };
+  var state = { targets: [], currentId: '', viewport: 'desktop', path: '/', uiUrl: '', previews: {} };
   var $ = function (id) { return document.getElementById(id); };
   var toastTimer = null;
 
@@ -175,15 +175,30 @@
     return state.targets.filter(function (t) { return t.id === state.currentId; })[0] || null;
   }
 
-  function previewPathFor(target, routePath) {
-    if (!target) return '';
+  async function ensurePreview(target) {
+    if (!target) return null;
+    if (state.previews[target.id]) return state.previews[target.id];
+    var response = await fetch(API + '/api/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-kentaur-ai-studio': '1' },
+      body: JSON.stringify({
+        targetId: target.id,
+        kind: target.kind,
+        port: target.port,
+        sessionId: target.sessionId || 'local'
+      })
+    });
+    var data = await response.json();
+    if (!response.ok || !data.ok || !data.origin) throw new Error(data.error || data.message || ('HTTP ' + response.status));
+    state.previews[target.id] = { id: data.id, origin: data.origin, url: data.url };
+    return state.previews[target.id];
+  }
+
+  function previewUrlFor(preview, routePath) {
+    if (!preview || !preview.origin) return '';
     var clean = String(routePath || '/');
     if (clean.charAt(0) !== '/') clean = '/' + clean;
-    if (target.kind === 'workspace') {
-      var rel = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
-      return API + '/workspace/' + encodeURIComponent(target.sessionId || 'local') + '/' + rel;
-    }
-    return API + '/preview/' + encodeURIComponent(String(target.port)) + clean;
+    return preview.origin.replace(/\/$/, '') + clean;
   }
 
   function renderMeta(target) {
@@ -232,13 +247,15 @@
     });
   }
 
-  function renderPreview() {
+  var renderSeq = 0;
+  async function renderPreview() {
     var target = currentTarget();
     var frame = $('preview-frame');
     var stage = $('stage');
     var empty = $('empty-state');
     var urlBox = $('preview-url');
     var openTab = $('open-tab');
+    var seq = ++renderSeq;
     renderMeta(target);
     if (!target) {
       stage.style.display = 'none';
@@ -247,13 +264,22 @@
       openTab.setAttribute('href', '#');
       return;
     }
-    var url = previewPathFor(target, state.path);
     stage.style.display = 'block';
     empty.style.display = 'none';
-    urlBox.textContent = url;
-    openTab.setAttribute('href', url);
-    if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
     applyViewport();
+    try {
+      var preview = await ensurePreview(target);
+      if (seq !== renderSeq) return;
+      var url = previewUrlFor(preview, state.path);
+      urlBox.textContent = url;
+      openTab.setAttribute('href', url);
+      if (frame.getAttribute('src') !== url) frame.setAttribute('src', url);
+    } catch (error) {
+      if (seq !== renderSeq) return;
+      urlBox.textContent = 'Preview unavailable';
+      openTab.setAttribute('href', '#');
+      setStatus('Preview failed: ' + (error && error.message ? error.message : String(error)), true);
+    }
   }
 
   function rebuildSelect() {

@@ -1,20 +1,18 @@
 /**
- * Kentaur AI Studio (`kentaur-ai-studio`) by Kentaur Soft Inc. — Host half (v0.4.0).
+ * Kentaur AI Studio (`kentaur-ai-studio`) by Kentaur Soft Inc. — Host half.
  *
- * Registers same-origin, connection-admitted, workspace-scoped routes:
+ * Registers same-origin, connection-admitted, workspace-scoped studio routes:
  *   - GET  /kentaur-ai-studio/api/health
  *   - GET  /kentaur-ai-studio/api/targets?session=<id>&refresh=1
+ *   - POST /kentaur-ai-studio/api/preview        (create isolated preview origin)
  *   - POST /kentaur-ai-studio/api/screenshot
- *   - GET  /kentaur-ai-studio/bridge.js
- *   - GET|HEAD (+ optional mutations when allowMutations: true) /kentaur-ai-studio/preview/<port>/<path>
- *   - WS   /kentaur-ai-studio/preview/<port>/__ws__?to=<path>
- *   - GET|HEAD /kentaur-ai-studio/workspace/<sessionId>/<path>
+ * Previewed apps are served from a separate `<id>.localhost` / configured
+ * preview-domain origin by `host/preview-origin.js`, not from the DSH origin.
  *
  * @module kentaur-ai-studio
  */
 
-import { promises as fs } from 'node:fs'
-import os from 'node:os'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { normalizeConfig } from './host/config.js'
@@ -27,24 +25,19 @@ import {
   validateTargetPort,
 } from './host/allowlist.js'
 import {
-  createWorkspaceStaticHandler,
   discoverWorkspaceEntry,
   readWorkspaceManifest,
   resolveSessionCwd,
   resolveTargetsForSession,
 } from './host/workspace.js'
-import { BRIDGE_SCRIPT } from './host/bridge-script.js'
-import {
-  createPreviewProxyHandler,
-  createUpgradeProxyHandler,
-  filterInboundCookies,
-} from './host/proxy.js'
+import { filterInboundCookies, startPreviewOriginManager } from './host/preview-origin.js'
 import { captureLoopbackScreenshot, createCaptureLimiter, findChromiumBinary } from './host/screenshot.js'
+import { DEFAULT_CAPTURE_DIR, writeCapturePng } from './host/capture-store.js'
 
 export const name = 'kentaur-ai-studio'
 export const inject = ['webServer', 'connection']
 
-const VERSION = '0.5.0'
+const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 const LOOPBACK_HOST = '127.0.0.1'
 const BASE_PARSE_ORIGIN = ['http:', '', LOOPBACK_HOST].join('/')
 const TARGET_CACHE_TTL_MS = 10000
@@ -53,9 +46,7 @@ const PREFIX = '/kentaur-ai-studio'
 const HEALTH_PATH = `${PREFIX}/api/health`
 const TARGETS_PATH = `${PREFIX}/api/targets`
 const SCREENSHOT_PATH = `${PREFIX}/api/screenshot`
-const BRIDGE_PATH = `${PREFIX}/bridge.js`
-const PREVIEW_PREFIX = `${PREFIX}/preview`
-const WORKSPACE_PREFIX = `${PREFIX}/workspace`
+const PREVIEW_API_PATH = `${PREFIX}/api/preview`
 
 const JSON_HEADERS = Object.freeze({
   'Content-Type': 'application/json; charset=utf-8',
@@ -134,7 +125,7 @@ export function apply(ctx, rawConfig) {
   if (!proxyEnabled) {
     warn(`preview proxy disabled: ${listener.reason}`)
   }
-  const upgradeSupported = typeof ctx.webServer?.registerUpgrade === 'function'
+  const captureDir = process.env.KENTAUR_AI_STUDIO_CAPTURE_DIR || DEFAULT_CAPTURE_DIR
 
   // TTL-bound dynamic workspace ports, capture limiter, target cache, and cleanup
   const dynamicAllowedPorts = createDynamicPortRegistry({ ttlMs: config.proxy.dynamicPortTtlMs })
@@ -144,9 +135,9 @@ export function apply(ctx, rawConfig) {
     waitTimeoutMs: config.screenshot.timeoutMs,
   })
   const activeChromiumChildren = new Set()
-  const registeredUpgradePorts = new Map()
   const targetCache = new Map()
   const targetInflight = new Map()
+  let previewManagerPromise = null
 
   // Dispose running Chromium processes, upstream WebSocket routes, queues, and caches on unload
   ctx.effect(
@@ -160,27 +151,39 @@ export function apply(ctx, rawConfig) {
         }
       }
       activeChromiumChildren.clear()
-      for (const dispose of registeredUpgradePorts.values()) {
-        try { dispose() } catch { /* ignore */ }
-      }
-      registeredUpgradePorts.clear()
       captureLimiter.clear()
       dynamicAllowedPorts.clear()
       targetCache.clear()
       targetInflight.clear()
+      if (previewManagerPromise !== null) {
+        const pending = previewManagerPromise
+        previewManagerPromise = null
+        return pending.then((manager) => manager.close()).catch(() => {})
+      }
+      return undefined
     },
     'kentaur-ai-studio: cleanup',
   )
-
-  let ensureUpgradeRoute = () => {}
 
   const registerDynamicPorts = (ports) => {
     for (const raw of ports || []) {
       const p = Number(raw)
       if (!Number.isInteger(p) || p < 1024 || p > 65535) continue
       dynamicAllowedPorts.add([p])
-      ensureUpgradeRoute(p)
     }
+  }
+
+  const ensurePreviewManager = () => {
+    if (previewManagerPromise === null) {
+      previewManagerPromise = startPreviewOriginManager({
+        proxyConfig: config.proxy,
+        previewConfig: config.preview,
+        getDynamicAllowedPorts: () => dynamicAllowedPorts.toSet(),
+        log,
+      })
+      previewManagerPromise.catch(() => { previewManagerPromise = null })
+    }
+    return previewManagerPromise
   }
 
   // Short TTL cache with in-flight de-duplication so UI auto-refresh does not
@@ -232,6 +235,7 @@ export function apply(ctx, rawConfig) {
           const chromeFound = config.screenshot.enabled
             ? Boolean(await findChromiumBinary(config.screenshot.chromePath))
             : false
+          const previewManager = await ensurePreviewManager().catch(() => null)
           sendJson(res, 200, {
             ok: true,
             name: 'Kentaur AI Studio',
@@ -241,9 +245,15 @@ export function apply(ctx, rawConfig) {
               enabled: proxyEnabled,
               allowMutations: config.proxy.allowMutations,
               streaming: true,
-              websocket: upgradeSupported && proxyEnabled,
+              websocket: proxyEnabled,
               dynamicPortTtlMs: config.proxy.dynamicPortTtlMs,
               reason: listener.reason,
+            },
+            preview: {
+              isolatedOrigin: true,
+              port: previewManager ? previewManager.port : null,
+              baseDomain: config.preview.baseDomain || null,
+              localOriginSuffix: config.preview.baseDomain ? null : '.localhost',
             },
             screenshot: {
               enabled: config.screenshot.enabled && chromeFound,
@@ -310,8 +320,83 @@ export function apply(ctx, rawConfig) {
     'kentaur-ai-studio: targets route',
   )
 
-  // Shared screenshot capture handler for the public API route and the
-  // mount-scoped internal endpoint (which receives preview-scoped app cookies).
+  // 2b) Create an isolated preview-origin endpoint for one validated target
+  ctx.effect(
+    () =>
+      ctx.webServer.register({
+        kind: 'exact',
+        path: PREVIEW_API_PATH,
+        handler: async (req, res) => {
+          if (String(req.method || '').toUpperCase() !== 'POST') {
+            res.setHeader?.('Allow', 'POST')
+            sendJson(res, 405, { ok: false, message: 'POST is required' })
+            return
+          }
+          const auth = authorizeRequest({
+            request: req,
+            connection: ctx.connection,
+            mutating: true,
+            allowForwardedHeaders: config.proxy.allowForwardedHeaders,
+          })
+          if (!auth.ok) {
+            sendJson(res, auth.status, { ok: false, message: auth.reason })
+            return
+          }
+          if (!proxyEnabled) {
+            sendJson(res, 503, { ok: false, message: listener.reason || 'proxy disabled' })
+            return
+          }
+          const parsed = await readJsonBody(req)
+          if (!parsed.ok) {
+            sendJson(res, parsed.status, { ok: false, message: parsed.reason })
+            return
+          }
+          const body = parsed.body
+          const parentOrigin = headerOf(req, 'origin') || origin
+          try {
+            let target
+            const kind = body.kind === 'workspace' ? 'workspace' : 'port'
+            if (kind === 'workspace') {
+              const sidCheck = validateSessionId(body.sessionId)
+              if (!sidCheck.ok) {
+                sendJson(res, sidCheck.status, { ok: false, message: sidCheck.reason })
+                return
+              }
+              const cwd = await resolveSessionCwd(ctx, sidCheck.sessionId)
+              if (!cwd) {
+                sendJson(res, 404, { ok: false, message: 'workspace not found for session' })
+                return
+              }
+              const manifest = await readWorkspaceManifest(cwd)
+              const entry = await discoverWorkspaceEntry(cwd, manifest.manifestEntry)
+              if (!entry) {
+                sendJson(res, 404, { ok: false, message: 'no web index.html found in active session workspace' })
+                return
+              }
+              target = { kind: 'workspace', workspaceRootDir: entry.rootDir, sessionId: sidCheck.sessionId }
+            } else {
+              const portCheck = validateTargetPort(body.port, config.proxy, {
+                dynamicAllowedPorts: dynamicAllowedPorts.toSet(),
+              })
+              if (!portCheck.ok) {
+                sendJson(res, portCheck.status, { ok: false, message: portCheck.reason })
+                return
+              }
+              dynamicAllowedPorts.refresh(portCheck.port)
+              target = { kind: 'port', port: portCheck.port }
+            }
+            const manager = await ensurePreviewManager()
+            const preview = await manager.createPreview({ target, parentOrigin })
+            sendJson(res, 200, { ok: true, ...preview })
+          } catch (error) {
+            sendJson(res, 400, { ok: false, message: error instanceof Error ? error.message : String(error) })
+          }
+        },
+      }),
+    'kentaur-ai-studio: preview API route',
+  )
+
+  // Shared screenshot capture handler for the public API route.
   const handleScreenshotCapture = async (req, res, forced = null) => {
     if (String(req.method || '').toUpperCase() !== 'POST') {
       res.setHeader?.('Allow', 'POST')
@@ -451,107 +536,7 @@ export function apply(ctx, rawConfig) {
     'kentaur-ai-studio: screenshot route',
   )
 
-  // 4) Injected iframe bridge script
-  const bridgeBytes = Buffer.from(BRIDGE_SCRIPT, 'utf8')
-  ctx.effect(
-    () =>
-      ctx.webServer.register({
-        kind: 'exact',
-        path: BRIDGE_PATH,
-        handler: (req, res) => {
-          const auth = authorizeRequest({
-            request: req,
-            connection: ctx.connection,
-            mutating: false,
-            allowForwardedHeaders: config.proxy.allowForwardedHeaders,
-          })
-          if (!auth.ok) {
-            res.writeHead(auth.status, { 'Content-Type': 'text/plain; charset=utf-8' })
-            res.end(auth.reason)
-            return
-          }
-          res.writeHead(200, {
-            'Content-Type': 'text/javascript; charset=utf-8',
-            'Content-Length': String(bridgeBytes.length),
-            'Cache-Control': 'no-store',
-            'Referrer-Policy': 'no-referrer',
-            'X-Content-Type-Options': 'nosniff',
-          })
-          res.end(req.method === 'HEAD' ? undefined : bridgeBytes)
-        },
-      }),
-    'kentaur-ai-studio: bridge script route',
-  )
-
-  // 5) Loopback preview reverse proxy (+ WebSocket upgrade proxy)
-  const getDynamicAllowedPorts = () => dynamicAllowedPorts.toSet()
-  const previewHandler = createPreviewProxyHandler({
-    connection: ctx.connection,
-    proxyConfig: config.proxy,
-    proxyEnabled,
-    proxyDisabledReason: listener.reason,
-    previewPrefix: PREVIEW_PREFIX,
-    bridgePath: BRIDGE_PATH,
-    getDynamicAllowedPorts,
-    onInternalRequest: (req, res, info) => handleScreenshotCapture(req, res, info),
-    log,
-  })
-  ctx.effect(
-    () =>
-      ctx.webServer.register({
-        kind: 'prefix',
-        path: PREVIEW_PREFIX,
-        handler: previewHandler,
-      }),
-    'kentaur-ai-studio: preview proxy route',
-  )
-
-  const upgradeHandler = createUpgradeProxyHandler({
-    connection: ctx.connection,
-    proxyConfig: config.proxy,
-    proxyEnabled,
-    proxyDisabledReason: listener.reason,
-    previewPrefix: PREVIEW_PREFIX,
-    getDynamicAllowedPorts,
-    log,
-  })
-  ensureUpgradeRoute = (rawPort) => {
-    if (!upgradeSupported || !proxyEnabled) return
-    const port = Number(rawPort)
-    if (!Number.isInteger(port) || port < 1024 || port > 65535 || registeredUpgradePorts.has(port)) return
-    try {
-      const dispose = ctx.webServer.registerUpgrade({
-        path: `${PREVIEW_PREFIX}/${port}/__ws__`,
-        handler: upgradeHandler,
-      })
-      registeredUpgradePorts.set(port, typeof dispose === 'function' ? dispose : () => {})
-    } catch (err) {
-      warn(`websocket upgrade route for :${port} unavailable (${err instanceof Error ? err.message : 'error'})`)
-    }
-  }
-  for (const port of config.proxy.allowedPorts) ensureUpgradeRoute(port)
-
-  // 6) Confined direct workspace index.html server
-  const workspaceHandler = createWorkspaceStaticHandler({
-    ctx,
-    connection: ctx.connection,
-    proxyConfig: config.proxy,
-    workspacePrefix: WORKSPACE_PREFIX,
-    bridgePath: BRIDGE_PATH,
-    onInternalRequest: (req, res, info) => handleScreenshotCapture(req, res, info),
-    log,
-  })
-  ctx.effect(
-    () =>
-      ctx.webServer.register({
-        kind: 'prefix',
-        path: WORKSPACE_PREFIX,
-        handler: workspaceHandler,
-      }),
-    'kentaur-ai-studio: workspace static route',
-  )
-
-  // 7) Workspace-scoped agent tools for automation
+  // 6) Workspace-scoped agent tools for automation
   if (config.tools.enabled === true) {
     ctx.inject(['tools'], (toolCtx) => {
       const renderJson = (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }]
@@ -670,11 +655,13 @@ export function apply(ctx, rawConfig) {
             }
             if (!shot.ok) return { ok: false, error: shot.reason }
             const safeSid = sid.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80) || 'session'
-            const captureDir = path.join(os.tmpdir(), 'kentaur-ai-studio-captures')
-            await fs.mkdir(captureDir, { recursive: true })
-            const filePath = path.join(captureDir, `${safeSid}-${Date.now()}.png`)
             const base64 = shot.dataUrl.slice(shot.dataUrl.indexOf(',') + 1)
-            await fs.writeFile(filePath, Buffer.from(base64, 'base64'))
+            const filePath = await writeCapturePng(
+              captureDir,
+              `${safeSid}-${Date.now()}.png`,
+              Buffer.from(base64, 'base64'),
+              { maxFiles: config.screenshot.retentionMaxFiles, maxAgeMs: config.screenshot.retentionMaxAgeMs },
+            )
             return {
               ok: true,
               path: filePath,

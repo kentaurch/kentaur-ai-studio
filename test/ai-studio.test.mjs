@@ -33,7 +33,7 @@ describe('Kentaur AI Studio package metadata', () => {
     assert.equal(pkg.bin['kentaur-ai-studio-mcp'], './bin/kentaur-ai-studio-mcp.mjs')
     assert.equal(pkg.bin['kentaur-ai-studio-ui'], './bin/kentaur-ai-studio-ui.mjs')
     assert.equal(pkg.exports['./local-studio'], './core/local-studio.mjs')
-    for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'core/local-studio.mjs', 'ui/index.html', 'bin/kentaur-ai-studio-mcp.mjs', 'bin/kentaur-ai-studio-ui.mjs']) {
+    for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'core/local-studio.mjs', 'ui/index.html', 'bin/kentaur-ai-studio-mcp.mjs', 'bin/kentaur-ai-studio-ui.mjs', 'host/preview-origin.js', 'host/capture-store.js', 'scripts/build-client.mjs', 'client-src/00-prelude.js']) {
       assert.equal(await fs.stat(path.join(ROOT, file)).then(() => true, () => false), true, `${file} missing`)
     }
   })

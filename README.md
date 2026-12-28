@@ -8,8 +8,8 @@ screenshot-annotation, and visual evidence platform. It ships in one package as:
 1. **Native DeepSeek Harness plugin** — the original sidebar workbench with live
    preview, annotation, DOM inspector, runtime error handoff, and agent tools.
 2. **Harness-agnostic core** — an MCP stdio server and standalone local web UI
-   sharing the same workspace-scoped target discovery, confined preview proxy/static
-   server, and hardened Chromium screenshot capture.
+   sharing the same workspace-scoped target discovery, isolated preview-origin server
+   (loopback proxy/static serving with WebSocket/HMR), and hardened Chromium screenshot capture.
 
 ```mermaid
 flowchart TD
@@ -20,8 +20,8 @@ flowchart TD
     end
     subgraph Core["kentaur-ai-studio shared core"]
         T["Workspace-scoped target discovery<br/>manifest · process/port · static index.html"]
-        P["Preview server<br/>HTTP proxy + WebSocket/HMR + confined static"]
-        B["Bridge script<br/>URL rewrite · DOM picker · error capture"]
+        P["Isolated preview-origin server<br/>root-served HTTP/WS proxy + confined static"]
+        B["Origin-checked bridge script<br/>postMessage inspector · error capture (no URL rewrite)"]
         S["Hardened screenshot capture<br/>Chromium CDP · target-origin lock"]
         M["Evidence output<br/>targets + PNG screenshots"]
     end
@@ -56,7 +56,7 @@ sequenceDiagram
     participant C as Chromium CDP
     H->>M: kentaur_ai_studio_targets
     M->>T: scan workspace-scoped targets
-    T-->>M: targets + confidence + previewPath
+    T-->>M: targets + confidence + preview metadata
     M-->>H: JSON targets + optional uiUrl
     H->>M: kentaur_ai_studio_screenshot(targetId, path, viewport)
     M->>C: launch isolated headless Chromium
@@ -80,7 +80,7 @@ The complete verified install/MCP guide for every GUI-capable harness is in
 | Capability | Native DSH plugin | Harness-agnostic core |
 |---|---|---|
 | Workspace-scoped targets | Yes | Yes |
-| Live preview proxy + WebSocket/HMR | Yes | Yes (local UI + MCP `--ui`) |
+| Isolated preview origin + WebSocket/HMR | Yes (`<id>.localhost` / preview domain) | Yes (local UI + MCP `--ui`) |
 | Confined static `index.html` preview | Yes | Yes |
 | DOM inspector, annotation canvas, sidebar UI | Yes (DSH sidebar) | Simple local UI (target list, viewport frames, screenshot); no DOM annotation canvas |
 | Agent screenshot tool | `kentaur_ai_studio_screenshot` | `kentaur_ai_studio_screenshot` over MCP |
@@ -94,10 +94,15 @@ The complete verified install/MCP guide for every GUI-capable harness is in
   (Node/Vite/Next/SvelteKit/Astro/Rust/Python/Go), redirect-followed `<title>` /
   `/api/health` matching, or a confined static `index.html` fallback. Heuristic
   title/port candidates are marked for confirmation and never auto-opened.
-- **Framework-friendly proxy:** Streams SSE/streaming/binary responses without
-  buffering, rewrites root-absolute HTML/CSS/JS asset URLs, injects an early URL
-  shim (fetch, XHR, EventSource, WebSocket, History, anchors), and tunnels
-  same-origin WebSocket/HMR upgrades for allowed workspace ports.
+- **Isolated preview origin, no URL rewriting:** Every preview is served at `/` from a
+  dedicated hostname origin (`<id>.localhost` locally, or `<id>.<preview.baseDomain>`
+  behind a wildcard reverse proxy) that is separate from the studio/DSH origin. The
+  proxy streams SSE/streaming/binary bodies byte-for-byte, leaves HTML/JS/CSS asset URLs
+  and text untouched (only a small bridge `<script>` tag is injected into HTML), and
+  tunnels WebSocket/HMR upgrades with an exact preview-origin check. Preview cookies are
+  host-scoped and DSH/SSO cookies are stripped; the studio and preview never share
+  `document` access. The bridge and parent client validate both `event.origin` and
+  `event.source` for every postMessage.
 - **Read-only by default, opt-in mutations:** Preview proxy defaults to `GET`/`HEAD`.
   Set `proxy.allowMutations: true` (or pass `--allow-mutations` to the standalone
   CLI) to allow same-origin writes with Origin / Sec-Fetch-Site checks.
@@ -111,7 +116,7 @@ The complete verified install/MCP guide for every GUI-capable harness is in
   `window.onerror`, and `unhandledrejection` with one-click **Send errors to chat**.
 - **Agent tools:** `kentaur_ai_studio_targets` (read-only target list/capabilities)
   and `kentaur_ai_studio_screenshot` (workspace-scoped PNG saved to a host temp path
-  for `read_image`, returned as metadata + PNG image over MCP).
+  with bounded retention for `read_image`, returned as metadata + PNG image over MCP).
 
 > **Migration note (v0.5.0):** The package, plugin row, route prefix, manifest file,
 > browser IDs, and tool names were renamed from the previous `dsh-ai-studio` /
@@ -214,12 +219,13 @@ The UI binds to `127.0.0.1` only and provides:
 | Route | Purpose |
 |---|---|
 | `GET /` | Local Kentaur AI Studio UI |
-| `GET /kentaur-ai-studio/api/health` | Version, capabilities, workspace, UI URL |
-| `GET /kentaur-ai-studio/api/targets[?refresh=1]` | Workspace-scoped targets + preview paths |
+| `GET /kentaur-ai-studio/api/health` | Version, capabilities, workspace, UI URL, preview listener |
+| `GET /kentaur-ai-studio/api/targets[?refresh=1]` | Workspace-scoped targets |
+| `POST /kentaur-ai-studio/api/preview` | Create an isolated preview origin for one validated target; same-origin + `x-kentaur-ai-studio: 1` |
 | `POST /kentaur-ai-studio/api/screenshot` | Capture PNG; requires same-origin + `x-kentaur-ai-studio: 1` |
-| `GET /kentaur-ai-studio/bridge.js` | Injected preview bridge |
-| `GET\|HEAD /kentaur-ai-studio/preview/<port>/<path>` | Loopback dev-server proxy (GET/HEAD by default) |
-| `GET\|HEAD /kentaur-ai-studio/workspace/<sessionId>/<path>` | Confined static workspace server |
+| `GET <preview-origin>/` | Previewed app served at root on its own hostname (`<id>.localhost:<previewPort>` locally) |
+| `GET <preview-origin>/__kentaur_ai_studio_bridge.js` | Origin-checked bridge script for that preview session |
+| `WS <preview-origin>/<path>` | HMR/WebSocket tunnel to the validated target (exact preview Origin required) |
 
 ## MCP stdio server
 
@@ -275,15 +281,25 @@ static entry, or label:
       # blockedPorts: [3000, 3001, 8080]
       # allowedPorts: [3002, 4173, 5173, 8000, 8085]
       # upstreamOrigin: https://app.example
+    preview:
+      port: 0                         # dedicated loopback preview-origin listener (0 = random)
+      # baseDomain: preview.example.com  # wildcard reverse-proxy domain; origins become https://<id>.<baseDomain>
+      # publicScheme: https              # https when behind a TLS wildcard reverse proxy
     screenshot:
       enabled: true
       timeoutMs: 20000
       forwardCookies: false          # if true, only filtered app cookies (never DSH/SSO cookies)
       maxPending: 3
+      allowNoSandbox: false          # opt-in only for root/container hosts; default keeps Chromium sandbox
+      retentionMaxFiles: 50          # saved capture PNG retention by count
+      retentionMaxAgeMs: 86400000    # and by age
       # chromePath: /absolute/path/to/chrome
     tools:
       enabled: true
 ```
+
+Environment overrides: `KENTAUR_AI_STUDIO_PREVIEW_BASE_DOMAIN`, `KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX=1`
+(opt-in), and `KENTAUR_AI_STUDIO_CAPTURE_DIR` (default `$TMPDIR/kentaur-ai-studio-captures`).
 
 ### Native HTTP routes (same-origin, connection-admitted)
 
@@ -291,13 +307,14 @@ static entry, or label:
 |---|---|
 | `GET /kentaur-ai-studio/api/health` | Version + capabilities |
 | `GET /kentaur-ai-studio/api/targets?session=<id>[&refresh=1]` | Workspace-scoped targets |
-| `POST /kentaur-ai-studio/api/screenshot` | CDP capture; requires `x-kentaur-ai-studio: 1` |
-| `POST /kentaur-ai-studio/preview/<port>/__kas_screenshot` | Mount-scoped UI capture endpoint |
-| `POST /kentaur-ai-studio/workspace/<sessionId>/__kas_screenshot` | Mount-scoped static-workspace capture endpoint |
-| `GET /kentaur-ai-studio/bridge.js` | Injected preview bridge |
-| `GET\|HEAD\|... /kentaur-ai-studio/preview/<port>/<path>` | Authenticated loopback reverse proxy (mutations only when enabled) |
-| `WS /kentaur-ai-studio/preview/<port>/__ws__?to=<path>` | WebSocket upgrade proxy |
-| `GET\|HEAD /kentaur-ai-studio/workspace/<sessionId>/<path>` | Confined static workspace file server |
+| `POST /kentaur-ai-studio/api/preview` | Create an isolated preview origin; requires `Origin` + `x-kentaur-ai-studio: 1` |
+| `POST /kentaur-ai-studio/api/screenshot` | CDP capture; requires `Origin` + `x-kentaur-ai-studio: 1` |
+| `GET <preview-origin>/` | Preview app served at root on its separate hostname origin (loopback preview listener) |
+| `GET <preview-origin>/__kentaur_ai_studio_bridge.js` | Injected bridge script for that preview session |
+| `WS <preview-origin>/<path>` | HMR/WebSocket tunnel to the validated target Origin |
+
+The legacy same-origin `/kentaur-ai-studio/preview/<port>/*`, `/workspace/<sessionId>/*`, and
+`/bridge.js` routes are removed. Only the preview-origin listener serves previewed app content.
 
 Native locale metadata lives in `locale/en.json`; UI strings and the sidebar tab
 title use **Kentaur AI Studio**.
@@ -307,24 +324,36 @@ title use **Kentaur AI Studio**.
 See [`SECURITY.md`](SECURITY.md). Highlights:
 
 - preview targets are restricted to the active workspace/configured scope;
-- preview iframe is sandboxed (`allow-scripts allow-forms allow-same-origin allow-downloads allow-modals`);
-- DSH/SSO cookies and Authorization headers are stripped before proxying;
+- previews run on a separate origin (`<id>.localhost` or configured wildcard preview domain),
+  so preview JavaScript has no access to the studio/DSH parent DOM, storage, cookies or APIs;
+  the iframe keeps a restrictive sandbox as defense in depth;
+- the preview listener checks loopback peer address, exact active Host capability, same-origin
+  requirements for writes/WebSocket upgrades, and rejects unknown preview origins with `403`;
+- DSH/SSO cookies and Authorization headers are stripped before proxying; app cookies are
+  host-only on the preview origin (Domain stripped) and DSH/SSO cookie names filtered;
+- only a bridge `<script>` tag is injected into HTML; JS/CSS/body bytes are not rewritten;
+- bridge and parent client validate both `event.origin` and `event.source` on every postMessage;
 - screenshot Chromium is locked via CDP request interception to the exact validated
-  loopback target origin plus `data:`/`blob:`;
-- standalone UI/MCP binds loopback only; screenshot API requires a same-origin POST
+  loopback target origin plus `data:`/`blob:`; `--no-sandbox` requires explicit opt-in
+  (`screenshot.allowNoSandbox: true` or `KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX=1`);
+- saved capture PNGs use `0600` files in a `0700` directory with count/age retention pruning;
+- standalone UI/MCP binds loopback only; preview/screenshot APIs require same-origin POST
   with `x-kentaur-ai-studio: 1`;
 - no secrets or host-specific paths are stored in the package.
 
 ## Verification
 
 ```bash
-npm run check
+npm run check   # client bundle freshness, lint, typecheck (dependency-free)
 npm test
 ```
 
 The tests cover package metadata, config normalization, allowlist/path safety,
-harness-agnostic target discovery/UI routes/MCP stdio (`test/core.test.mjs`), and
-conditional Chromium screenshot capture when a local Chromium binary is available.
+harness-agnostic target discovery/UI routes/MCP stdio (`test/core.test.mjs`), DSH host route
+authorization/input validation (`test/host-routes.test.mjs`), isolated preview origin/cookie/
+redirect/HMR behavior (`test/preview-isolation.test.mjs`), screenshot launch/retention controls
+(`test/screenshot-hardening.test.mjs`), and a real Chromium browser-isolation probe
+(`test/browser-isolation.test.mjs`, skipped automatically when no Chromium binary is present).
 
 ## License
 

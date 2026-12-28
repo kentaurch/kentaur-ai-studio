@@ -11,6 +11,8 @@ secrets or personal absolute paths to shared repositories.
 - Per-harness verified install and configuration commands are in
   [`docs/harnesses.md`](../docs/harnesses.md).
 
+Previewed apps are served on a separate hostname origin (`<id>.localhost:<previewPort>`) rather than under a path mount. Screenshot capture keeps Chromium's sandbox unless `screenshot.allowNoSandbox: true` (or `KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX=1`) is explicitly set, and saved captures are pruned by count/age.
+
 Optional MCP server flags:
 
 ```text
@@ -24,7 +26,7 @@ kentaur-ai-studio-mcp [--workspace <dir>] [--config <json>] [--ui] [--port <n>] 
 - `--allow-mutations` — opt-in to proxied POST/PUT/PATCH/DELETE preview requests
   (default is read-only GET/HEAD).
 - `--config <json>` — optional JSON object matching the `cordis.patch.yml`
-  `proxy`/`screenshot`/`tools` config shape (for example `{"proxy":{"allowMutations":true}}`).
+  `proxy`/`preview`/`screenshot`/`tools` config shape (for example `{"proxy":{"allowMutations":true}}`).
 
 Standalone local UI (no harness required):
 

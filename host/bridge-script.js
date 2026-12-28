@@ -1,152 +1,21 @@
-/**
- * Injected bridge script served at `/kentaur-ai-studio/bridge.js`.
- * Runs inside the preview iframe to provide:
- *   1. Early URL shim keeping fetch/XHR/EventSource/WebSocket/history/dynamic anchors inside the preview mount
- *   2. Hover outline + click DOM element picker with semantic labels & framework source hints
- *   3. Exact live view-state reporting (route, scrollX/Y, rendered size, detected dark/light theme)
- *   4. Navigation control (back, forward, reload)
- *   5. Runtime console.error / window.onerror / unhandledrejection forwarding (sensitive values masked)
- *
- * @module kentaur-ai-studio/host/bridge-script
- */
-
 export const BRIDGE_PROTOCOL = 'kentaur-ai-studio/v1'
 
-export const BRIDGE_SCRIPT = `(function () {
+/**
+ * Build the preview-origin bridge script for one studio parent origin.
+ * Runs on the isolated preview origin (not the studio origin) and communicates
+ * with the parent only through strict origin+source checked postMessage.
+ */
+export function buildBridgeScript(parentOrigin) {
+  const safeParent = typeof parentOrigin === 'string' && /^https?:\/\/[^/]+$/i.test(parentOrigin)
+    ? JSON.stringify(parentOrigin)
+    : "''"
+  return `(function () {
   if (window.__KENTAUR_AI_STUDIO_BRIDGE__) return;
   window.__KENTAUR_AI_STUDIO_BRIDGE__ = true;
 
   var PROTO = '${BRIDGE_PROTOCOL}';
+  var PARENT_ORIGIN = ${safeParent};
   var MAX_ERRORS = 40;
-
-  // ── URL shim ─────────────────────────────────────────────────────────────
-  // Path-mounted previews live under /kentaur-ai-studio/preview/<port>. Root-absolute
-  // runtime requests must stay inside that mount, so patch fetch/XHR/EventSource/
-  // WebSocket/history and dynamic anchors before application scripts run.
-  var MOUNT = '';
-  try {
-    var mountMatch = String(window.location.pathname || '').match(/^(\\/kentaur-ai-studio\\/(?:preview\\/\\d+|workspace\\/[^/]+))(?:\\/|$)/);
-    if (mountMatch) MOUNT = mountMatch[1];
-  } catch (_) {}
-  window.__KENTAUR_AI_STUDIO_MOUNT__ = MOUNT;
-
-  function isRootRelative(value) {
-    return typeof value === 'string' && value.charAt(0) === '/' && value.charAt(1) !== '/' &&
-      !(MOUNT && (value === MOUNT || value.indexOf(MOUNT + '/') === 0 || value.indexOf(MOUNT + '?') === 0));
-  }
-  function rewritePath(value) {
-    if (!MOUNT || typeof value !== 'string') return value;
-    return isRootRelative(value) ? MOUNT + value : value;
-  }
-  function rewriteHttpUrl(value) {
-    if (!MOUNT || typeof value !== 'string' || !value) return value;
-    if (isRootRelative(value)) return MOUNT + value;
-    try {
-      var parsed = new URL(value, window.location.href);
-      if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
-          parsed.origin === window.location.origin &&
-          !(parsed.pathname === MOUNT || parsed.pathname.indexOf(MOUNT + '/') === 0)) {
-        parsed.pathname = MOUNT + parsed.pathname;
-        return parsed.toString();
-      }
-    } catch (_) {}
-    return value;
-  }
-
-  if (MOUNT) {
-    try {
-      var origFetch = window.fetch;
-      if (typeof origFetch === 'function') {
-        window.fetch = function (input, init) {
-          try {
-            if (typeof input === 'string') input = rewriteHttpUrl(input);
-            else if (typeof Request !== 'undefined' && input instanceof Request) {
-              var rewritten = rewriteHttpUrl(input.url);
-              if (rewritten !== input.url) input = new Request(rewritten, input);
-            }
-          } catch (_) {}
-          return origFetch.call(window, input, init);
-        };
-      }
-    } catch (_) {}
-
-    try {
-      var origXhrOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, url) {
-        var args = Array.prototype.slice.call(arguments);
-        if (typeof url === 'string') args[1] = rewriteHttpUrl(url);
-        return origXhrOpen.apply(this, args);
-      };
-    } catch (_) {}
-
-    try {
-      var OrigEventSource = window.EventSource;
-      if (typeof OrigEventSource === 'function') {
-        var KentaurEventSource = function (url, config) {
-          return new OrigEventSource(rewriteHttpUrl(url), config);
-        };
-        KentaurEventSource.prototype = OrigEventSource.prototype;
-        window.EventSource = KentaurEventSource;
-      }
-    } catch (_) {}
-
-    try {
-      if (MOUNT.indexOf('/preview/') === 0) {
-        var OrigWS = window.WebSocket;
-        if (typeof OrigWS === 'function') {
-          var KentaurWebSocket = function (url, protocols) {
-            try {
-              if (typeof url === 'string') {
-                var wsSource = url;
-                if (wsSource.charAt(0) === '/') {
-                  wsSource = (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + wsSource;
-                }
-                var parsedWs = new URL(wsSource);
-                if (parsedWs.host === window.location.host &&
-                    parsedWs.pathname !== MOUNT && parsedWs.pathname.indexOf(MOUNT + '/') !== 0) {
-                  var to = parsedWs.pathname + parsedWs.search;
-                  var wsScheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-                  url = wsScheme + window.location.host + MOUNT + '/__ws__?to=' + encodeURIComponent(to);
-                }
-              }
-            } catch (_) {}
-            if (protocols === undefined) return new OrigWS(url);
-            return new OrigWS(url, protocols);
-          };
-          KentaurWebSocket.prototype = OrigWS.prototype;
-          KentaurWebSocket.CONNECTING = OrigWS.CONNECTING;
-          KentaurWebSocket.OPEN = OrigWS.OPEN;
-          KentaurWebSocket.CLOSING = OrigWS.CLOSING;
-          KentaurWebSocket.CLOSED = OrigWS.CLOSED;
-          window.WebSocket = KentaurWebSocket;
-        }
-      }
-    } catch (_) {}
-
-    try {
-      var origPushState = window.history.pushState;
-      var origReplaceState = window.history.replaceState;
-      window.history.pushState = function (state, title, url) {
-        return origPushState.call(window.history, state, title, typeof url === 'string' ? rewritePath(url) : url);
-      };
-      window.history.replaceState = function (state, title, url) {
-        return origReplaceState.call(window.history, state, title, typeof url === 'string' ? rewritePath(url) : url);
-      };
-    } catch (_) {}
-
-    try {
-      document.addEventListener('click', function (event) {
-        var node = event.target;
-        while (node && node.nodeType === 1 && node.tagName !== 'A') node = node.parentElement;
-        if (!node || node.tagName !== 'A') return;
-        var raw = node.getAttribute('href');
-        if (!raw || raw.charAt(0) === '#') return;
-        var next = rewriteHttpUrl(raw);
-        if (next !== raw) node.setAttribute('href', next);
-      }, true);
-    } catch (_) {}
-  }
-
   var pickerActive = false;
   var highlightEl = null;
   var badgeEl = null;
@@ -156,8 +25,8 @@ export const BRIDGE_SCRIPT = `(function () {
 
   function post(type, payload) {
     try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ protocol: PROTO, type: type, payload: payload }, window.location.origin);
+      if (PARENT_ORIGIN && window.parent && window.parent !== window) {
+        window.parent.postMessage({ protocol: PROTO, type: type, payload: payload }, PARENT_ORIGIN);
       }
     } catch (_) {}
   }
@@ -475,7 +344,7 @@ export const BRIDGE_SCRIPT = `(function () {
   });
 
   window.addEventListener('message', function (event) {
-    if (event.origin !== window.location.origin) return;
+    if (!PARENT_ORIGIN || event.origin !== PARENT_ORIGIN || event.source !== window.parent) return;
     var data = event.data;
     if (!data || data.protocol !== PROTO) return;
     if (data.type === 'set-picker') {
@@ -501,3 +370,4 @@ export const BRIDGE_SCRIPT = `(function () {
   post('ready', collectViewState());
 })();
 `
+}

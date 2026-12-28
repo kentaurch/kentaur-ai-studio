@@ -79,6 +79,7 @@ export function normalizeConfig(raw, runtime = {}) {
   const proxyIn = input.proxy && typeof input.proxy === 'object' ? input.proxy : {}
   const shotIn = input.screenshot && typeof input.screenshot === 'object' ? input.screenshot : {}
   const toolsIn = input.tools && typeof input.tools === 'object' ? input.tools : {}
+  const previewIn = input.preview && typeof input.preview === 'object' ? input.preview : {}
 
   const blockedSet = new Set(UNIVERSAL_BLOCKED_PORTS)
 
@@ -127,6 +128,30 @@ export function normalizeConfig(raw, runtime = {}) {
     ? maxPendingRaw
     : 3
 
+  const previewPortRaw = Number(previewIn.port)
+  const previewPort = Number.isInteger(previewPortRaw) && previewPortRaw >= 0 && previewPortRaw <= 65535
+    ? previewPortRaw
+    : 0
+  const previewScheme = previewIn.publicScheme === 'https' ? 'https' : 'http'
+  const baseDomainRaw = typeof previewIn.baseDomain === 'string' && previewIn.baseDomain.trim() !== ''
+    ? previewIn.baseDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, '')
+    : (typeof process.env.KENTAUR_AI_STUDIO_PREVIEW_BASE_DOMAIN === 'string'
+        ? process.env.KENTAUR_AI_STUDIO_PREVIEW_BASE_DOMAIN.trim().toLowerCase().replace(/^\.+|\.+$/g, '')
+        : '')
+  let baseDomain = ''
+  if (baseDomainRaw !== '' && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(baseDomainRaw) && baseDomainRaw.length <= 200) {
+    baseDomain = baseDomainRaw
+  }
+  const retentionFilesRaw = Number(shotIn.retentionMaxFiles)
+  const retentionMaxFiles = Number.isInteger(retentionFilesRaw) && retentionFilesRaw >= 1 && retentionFilesRaw <= 1000
+    ? retentionFilesRaw
+    : 50
+  const retentionAgeRaw = Number(shotIn.retentionMaxAgeMs)
+  const retentionMaxAgeMs = Number.isFinite(retentionAgeRaw) && retentionAgeRaw >= 60000 && retentionAgeRaw <= 2592000000
+    ? Math.trunc(retentionAgeRaw)
+    : 86400000
+  const allowNoSandbox = shotIn.allowNoSandbox === true || process.env.KENTAUR_AI_STUDIO_ALLOW_NO_SANDBOX === '1'
+
   // Optional host-private upstream Origin/Referer authority for apps that
   // enforce an Origin allowlist. Must be a bare http(s) origin.
   let upstreamOrigin = ''
@@ -173,6 +198,17 @@ export function normalizeConfig(raw, runtime = {}) {
       maxHeight: 1600,
       maxPixels: 4_194_304,
       maxConcurrent: 1,
+      allowNoSandbox,
+      retentionMaxFiles,
+      retentionMaxAgeMs,
+    },
+    preview: {
+      host: '127.0.0.1',
+      port: previewPort,
+      baseDomain,
+      publicScheme: previewScheme,
+      ttlMs: 1800000,
+      maxPreviews: 100,
     },
     tools: {
       enabled: toolsIn.enabled !== false,

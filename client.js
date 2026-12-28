@@ -467,27 +467,14 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function buildTargetIframeSrc(target, rawPath) {
-      if (!target) return ''
+    function buildPreviewUrl(origin, rawPath) {
+      if (!origin) return ''
       var clean = rawPath && rawPath.startsWith('/') ? rawPath : '/' + (rawPath || '')
       var sep = clean.indexOf('?') === -1 ? '?' : '&'
-      var bust = sep + '_kas=' + Date.now()
-      if (target.kind === 'workspace') {
-        return PREFIX + '/workspace/' + encodeURIComponent(target.sessionId) + clean + bust
-      }
-      return PREFIX + '/preview/' + encodeURIComponent(String(target.port)) + clean + bust
+      return String(origin).replace(/\/$/, '') + clean + sep + '_kas=' + Date.now()
     }
 
-    function stripMountPrefix(pathname, search, target) {
-      var p = pathname || '/'
-      if (target) {
-        var prefix = target.kind === 'workspace'
-          ? PREFIX + '/workspace/' + encodeURIComponent(target.sessionId)
-          : PREFIX + '/preview/' + encodeURIComponent(String(target.port))
-        if (p.indexOf(prefix) === 0) {
-          p = p.slice(prefix.length) || '/'
-        }
-      }
+    function cleanPreviewPath(pathname, search) {
       var cleanSearch = ''
       if (search && search.length > 1) {
         try {
@@ -499,6 +486,7 @@ window.__ModuleLoader__.load({
           cleanSearch = search
         }
       }
+      var p = pathname || '/'
       return (p.startsWith('/') ? p : '/' + p) + cleanSearch
     }
 
@@ -703,6 +691,10 @@ window.__ModuleLoader__.load({
       var connectingRef = useRef(false)
       var connectTimerRef = useRef(null)
       var msgRateRef = useRef({ sec: 0, count: 0 })
+      var previewOriginRef = useRef('')
+      var previewByTargetRef = useRef({})
+      var openSeqRef = useRef(0)
+      var readyRef = useRef(false)
       var viewStateRef = useRef({
         pathname: '/',
         search: '',
@@ -729,9 +721,8 @@ window.__ModuleLoader__.load({
           clearTimeout(connectTimerRef.current)
           connectTimerRef.current = null
         }
-        connectingRef.current = false
-        setConnecting(false)
-        setPortError('')
+        var seq = openSeqRef.current + 1
+        openSeqRef.current = seq
         selectedIdRef.current = target.id
         setSelectedId(target.id)
         setPathInput(p)
@@ -739,9 +730,58 @@ window.__ModuleLoader__.load({
         setShapes([])
         setPopover(null)
         setMode('browse')
-        setIframeSrc(buildTargetIframeSrc(target, p))
+        setPortError('')
+        readyRef.current = false
+        connectingRef.current = true
+        setConnecting(true)
         setStatus({ kind: 'info', text: target.label + ' · ' + p })
-      }, [])
+        connectTimerRef.current = setTimeout(function () {
+          if (!connectingRef.current || openSeqRef.current !== seq) return
+          connectingRef.current = false
+          setConnecting(false)
+          setPortError('Preview did not report ready. Check that the app is running and serves HTML.')
+        }, 12000)
+
+        var cached = previewByTargetRef.current[target.id]
+        if (cached) {
+          previewOriginRef.current = cached.origin
+          setIframeSrc(buildPreviewUrl(cached.origin, p))
+          return
+        }
+        previewOriginRef.current = ''
+        setIframeSrc('')
+        var headers = { 'Content-Type': 'application/json' }
+        headers[CLIENT_HEADER] = '1'
+        fetch(PREFIX + '/api/preview', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: headers,
+          body: JSON.stringify({
+            targetId: target.id,
+            kind: target.kind,
+            port: target.port,
+            sessionId: target.sessionId || sid,
+          }),
+        })
+          .then(function (r) { return r.json() })
+          .then(function (data) {
+            if (!data || !data.ok || !data.origin) throw new Error((data && (data.message || data.error)) || 'preview creation failed')
+            if (openSeqRef.current !== seq) return
+            previewByTargetRef.current[target.id] = { id: data.id, origin: data.origin, url: data.url }
+            previewOriginRef.current = data.origin
+            setIframeSrc(buildPreviewUrl(data.origin, p))
+          })
+          .catch(function (err) {
+            if (openSeqRef.current !== seq) return
+            connectingRef.current = false
+            setConnecting(false)
+            if (connectTimerRef.current) {
+              clearTimeout(connectTimerRef.current)
+              connectTimerRef.current = null
+            }
+            setPortError(err && err.message ? err.message : String(err))
+          })
+      }, [sid])
 
       var fetchTargets = useCallback(function (targetSid, autoSelect, forceRefresh) {
         if (abortRef.current) {
@@ -861,6 +901,8 @@ window.__ModuleLoader__.load({
         setRuntimeErrors([])
         setMode('browse')
         setProjectName('')
+        previewOriginRef.current = ''
+        previewByTargetRef.current = {}
         setStatus({ kind: 'info', text: 'Checking active workspace...' })
         fetchTargets(sid, true, true)
         return function () {
@@ -886,9 +928,10 @@ window.__ModuleLoader__.load({
 
       var postToIframe = useCallback(function (msg) {
         try {
+          var origin = previewOriginRef.current
           var frame = iframeRef.current
-          if (frame && frame.contentWindow) {
-            frame.contentWindow.postMessage(Object.assign({ protocol: PROTO }, msg), window.location.origin)
+          if (origin && frame && frame.contentWindow) {
+            frame.contentWindow.postMessage(Object.assign({ protocol: PROTO }, msg), origin)
           }
         } catch (_) {}
       }, [])
@@ -900,7 +943,8 @@ window.__ModuleLoader__.load({
 
       useEffect(function () {
         function onMsg(event) {
-          if (event.origin !== window.location.origin) return
+          var expectedOrigin = previewOriginRef.current
+          if (!expectedOrigin || event.origin !== expectedOrigin) return
           var frameWin = iframeRef.current && iframeRef.current.contentWindow
           if (!frameWin || event.source !== frameWin) return
           var data = event.data
@@ -918,10 +962,18 @@ window.__ModuleLoader__.load({
           if ((data.type === 'ready' || data.type === 'view-state') && data.payload && typeof data.payload === 'object') {
             viewStateRef.current = Object.assign({}, viewStateRef.current, data.payload)
             if (activeTarget && typeof data.payload.pathname === 'string') {
-              var rel = stripMountPrefix(data.payload.pathname, data.payload.search, activeTarget)
+              var rel = cleanPreviewPath(data.payload.pathname, data.payload.search)
               if (rel) setPathInput(rel)
             }
             if (data.type === 'ready') {
+              readyRef.current = true
+              if (connectTimerRef.current) {
+                clearTimeout(connectTimerRef.current)
+                connectTimerRef.current = null
+              }
+              connectingRef.current = false
+              setConnecting(false)
+              setPortError('')
               postToIframe({ type: 'set-picker', active: mode === 'pick' })
             }
           } else if (data.type === 'element-picked' && data.payload && typeof data.payload === 'object') {
@@ -991,49 +1043,6 @@ window.__ModuleLoader__.load({
         manualTargetRef.current = custom
         setManualTarget(custom)
         openTarget(custom, '/')
-        setPortError('')
-        connectingRef.current = true
-        setConnecting(true)
-        if (connectTimerRef.current) clearTimeout(connectTimerRef.current)
-        connectTimerRef.current = setTimeout(function () {
-          if (!connectingRef.current) return
-          connectingRef.current = false
-          setConnecting(false)
-          selectedIdRef.current = ''
-          manualTargetRef.current = null
-          setSelectedId('')
-          setManualTarget(null)
-          setIframeSrc('')
-          setPathInput('/')
-          setPortError('Connection timed out. Make sure an app is listening on port ' + num + '.')
-        }, 12000)
-      }
-
-      function onPreviewFrameLoad() {
-        if (connectTimerRef.current) {
-          clearTimeout(connectTimerRef.current)
-          connectTimerRef.current = null
-        }
-        if (!connectingRef.current) return
-        connectingRef.current = false
-        setConnecting(false)
-        try {
-          var frame = iframeRef.current
-          var doc = frame && frame.contentDocument
-          if (doc) {
-            var contentType = String(doc.contentType || '').toLowerCase()
-            var text = doc.body ? String(doc.body.innerText || '').trim() : ''
-            if (contentType.indexOf('text/plain') !== -1 && text && text.length < 400) {
-              selectedIdRef.current = ''
-              manualTargetRef.current = null
-              setSelectedId('')
-              setManualTarget(null)
-              setIframeSrc('')
-              setPathInput('/')
-              setPortError(text)
-            }
-          }
-        } catch (_) {}
       }
 
       function getOverlayPoint(e) {
@@ -1203,12 +1212,9 @@ window.__ModuleLoader__.load({
           colorScheme: vs.colorScheme === 'light' ? 'light' : 'dark',
         }
 
-        // POST under the preview mount so the browser includes cookies scoped
-        // to this preview path (app session cookies) while DSH cookies are
-        // filtered server-side before reaching Chromium.
-        var captureUrl = activeTarget.kind === 'workspace'
-          ? PREFIX + '/workspace/' + encodeURIComponent(activeTarget.sessionId || sid) + '/__kas_screenshot'
-          : PREFIX + '/preview/' + encodeURIComponent(String(activeTarget.port)) + '/__kas_screenshot'
+        // Capture runs through the studio API against the validated loopback target;
+        // preview app cookies stay on the isolated preview origin and are not sent here.
+        var captureUrl = PREFIX + '/api/screenshot'
 
         fetch(captureUrl, {
           method: 'POST',
@@ -1387,7 +1393,7 @@ window.__ModuleLoader__.load({
             onClick: function () {
               if (!hasApp) return
               var rawPath = pathInput && pathInput.startsWith('/') ? pathInput : '/' + (pathInput || '')
-              window.open(buildTargetIframeSrc(activeTarget, rawPath), '_blank', 'noopener,noreferrer')
+              if (previewOriginRef.current) window.open(buildPreviewUrl(previewOriginRef.current, rawPath), '_blank', 'noopener,noreferrer')
             },
           }, Icon('external-link', 14)),
 
@@ -1427,7 +1433,6 @@ window.__ModuleLoader__.load({
                   title: 'Kentaur AI Studio Preview',
                   sandbox: 'allow-scripts allow-forms allow-same-origin allow-downloads allow-modals',
                   referrerPolicy: 'no-referrer',
-                  onLoad: onPreviewFrameLoad,
                 }),
                 mode === 'annotate' || shapes.length > 0
                   ? h('canvas', {

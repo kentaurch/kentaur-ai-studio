@@ -46,7 +46,9 @@
     "README.md",
     "SECURITY.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "scripts",
+    "client-src"
   ],
   "icon": "./icon.svg",
   "engines": {
@@ -68,10 +70,14 @@
     }
   },
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check host/config.js && node --check host/auth.js && node --check host/allowlist.js && node --check host/workspace.js && node --check host/proxy.js && node --check host/screenshot.js && node --check host/bridge-script.js && node --check core/local-studio.mjs && node --check bin/kentaur-ai-studio-mcp.mjs && node --check bin/kentaur-ai-studio-ui.mjs",
+    "check": "node scripts/build-client.mjs --check && node scripts/lint.mjs && node scripts/typecheck.mjs",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "mcp": "node bin/kentaur-ai-studio-mcp.mjs",
-    "ui": "node bin/kentaur-ai-studio-ui.mjs"
+    "ui": "node bin/kentaur-ai-studio-ui.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "check:client": "node scripts/build-client.mjs --check",
+    "lint": "node scripts/lint.mjs",
+    "typecheck": "node scripts/typecheck.mjs"
   },
   "repository": {
     "type": "git",
