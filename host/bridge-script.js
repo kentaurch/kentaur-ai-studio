@@ -1,5 +1,5 @@
 /**
- * Injected bridge script served at `/dsh-ai-studio/bridge.js`.
+ * Injected bridge script served at `/kentaur-ai-studio/bridge.js`.
  * Runs inside the preview iframe to provide:
  *   1. Early URL shim keeping fetch/XHR/EventSource/WebSocket/history/dynamic anchors inside the preview mount
  *   2. Hover outline + click DOM element picker with semantic labels & framework source hints
@@ -7,28 +7,28 @@
  *   4. Navigation control (back, forward, reload)
  *   5. Runtime console.error / window.onerror / unhandledrejection forwarding (sensitive values masked)
  *
- * @module dsh-ai-studio/host/bridge-script
+ * @module kentaur-ai-studio/host/bridge-script
  */
 
-export const BRIDGE_PROTOCOL = 'dsh-ai-studio/v1'
+export const BRIDGE_PROTOCOL = 'kentaur-ai-studio/v1'
 
 export const BRIDGE_SCRIPT = `(function () {
-  if (window.__DSH_AI_STUDIO_BRIDGE__) return;
-  window.__DSH_AI_STUDIO_BRIDGE__ = true;
+  if (window.__KENTAUR_AI_STUDIO_BRIDGE__) return;
+  window.__KENTAUR_AI_STUDIO_BRIDGE__ = true;
 
   var PROTO = '${BRIDGE_PROTOCOL}';
   var MAX_ERRORS = 40;
 
   // ── URL shim ─────────────────────────────────────────────────────────────
-  // Path-mounted previews live under /dsh-ai-studio/preview/<port>. Root-absolute
+  // Path-mounted previews live under /kentaur-ai-studio/preview/<port>. Root-absolute
   // runtime requests must stay inside that mount, so patch fetch/XHR/EventSource/
   // WebSocket/history and dynamic anchors before application scripts run.
   var MOUNT = '';
   try {
-    var mountMatch = String(window.location.pathname || '').match(/^(\\/dsh-ai-studio\\/(?:preview\\/\\d+|workspace\\/[^/]+))(?:\\/|$)/);
+    var mountMatch = String(window.location.pathname || '').match(/^(\\/kentaur-ai-studio\\/(?:preview\\/\\d+|workspace\\/[^/]+))(?:\\/|$)/);
     if (mountMatch) MOUNT = mountMatch[1];
   } catch (_) {}
-  window.__DSH_AI_STUDIO_MOUNT__ = MOUNT;
+  window.__KENTAUR_AI_STUDIO_MOUNT__ = MOUNT;
 
   function isRootRelative(value) {
     return typeof value === 'string' && value.charAt(0) === '/' && value.charAt(1) !== '/' &&
@@ -82,11 +82,11 @@ export const BRIDGE_SCRIPT = `(function () {
     try {
       var OrigEventSource = window.EventSource;
       if (typeof OrigEventSource === 'function') {
-        var DshEventSource = function (url, config) {
+        var KentaurEventSource = function (url, config) {
           return new OrigEventSource(rewriteHttpUrl(url), config);
         };
-        DshEventSource.prototype = OrigEventSource.prototype;
-        window.EventSource = DshEventSource;
+        KentaurEventSource.prototype = OrigEventSource.prototype;
+        window.EventSource = KentaurEventSource;
       }
     } catch (_) {}
 
@@ -94,7 +94,7 @@ export const BRIDGE_SCRIPT = `(function () {
       if (MOUNT.indexOf('/preview/') === 0) {
         var OrigWS = window.WebSocket;
         if (typeof OrigWS === 'function') {
-          var DshWebSocket = function (url, protocols) {
+          var KentaurWebSocket = function (url, protocols) {
             try {
               if (typeof url === 'string') {
                 var wsSource = url;
@@ -113,12 +113,12 @@ export const BRIDGE_SCRIPT = `(function () {
             if (protocols === undefined) return new OrigWS(url);
             return new OrigWS(url, protocols);
           };
-          DshWebSocket.prototype = OrigWS.prototype;
-          DshWebSocket.CONNECTING = OrigWS.CONNECTING;
-          DshWebSocket.OPEN = OrigWS.OPEN;
-          DshWebSocket.CLOSING = OrigWS.CLOSING;
-          DshWebSocket.CLOSED = OrigWS.CLOSED;
-          window.WebSocket = DshWebSocket;
+          KentaurWebSocket.prototype = OrigWS.prototype;
+          KentaurWebSocket.CONNECTING = OrigWS.CONNECTING;
+          KentaurWebSocket.OPEN = OrigWS.OPEN;
+          KentaurWebSocket.CLOSING = OrigWS.CLOSING;
+          KentaurWebSocket.CLOSED = OrigWS.CLOSED;
+          window.WebSocket = KentaurWebSocket;
         }
       }
     } catch (_) {}
@@ -248,7 +248,7 @@ export const BRIDGE_SCRIPT = `(function () {
       var cls = '';
       if (typeof cur.className === 'string' && cur.className.trim()) {
         var tokens = cur.className.trim().split(/\\s+/).filter(function (c) {
-          return c.length > 0 && c.length < 48 && !/^__|^dsh-ai-studio/.test(c);
+          return c.length > 0 && c.length < 48 && !/^__|^kentaur-ai-studio/.test(c);
         }).slice(0, 2);
         if (tokens.length) cls = '.' + tokens.map(safeCssIdent).join('.');
       }
@@ -276,7 +276,7 @@ export const BRIDGE_SCRIPT = `(function () {
     var clsPart = '';
     if (!idPart && typeof el.className === 'string' && el.className.trim()) {
       var firstCls = el.className.trim().split(/\\s+/).find(function (c) {
-        return c.length > 1 && c.length < 28 && !/^__|^dsh-ai-studio/.test(c);
+        return c.length > 1 && c.length < 28 && !/^__|^kentaur-ai-studio/.test(c);
       });
       if (firstCls) clsPart = '.' + firstCls;
     }
@@ -354,7 +354,7 @@ export const BRIDGE_SCRIPT = `(function () {
   function ensureOverlay() {
     if (highlightEl && document.documentElement.contains(highlightEl)) return;
     highlightEl = document.createElement('div');
-    highlightEl.setAttribute('data-dsh-ai-studio-ui', '1');
+    highlightEl.setAttribute('data-kentaur-ai-studio-ui', '1');
     highlightEl.style.cssText = [
       'position:fixed',
       'pointer-events:none',
@@ -367,7 +367,7 @@ export const BRIDGE_SCRIPT = `(function () {
     ].join(';');
 
     badgeEl = document.createElement('div');
-    badgeEl.setAttribute('data-dsh-ai-studio-ui', '1');
+    badgeEl.setAttribute('data-kentaur-ai-studio-ui', '1');
     badgeEl.style.cssText = [
       'position:fixed',
       'pointer-events:none',
@@ -396,7 +396,7 @@ export const BRIDGE_SCRIPT = `(function () {
 
   function paintOverlay(el) {
     if (!el || el.nodeType !== 1) return hideOverlay();
-    if (el.getAttribute && el.getAttribute('data-dsh-ai-studio-ui') === '1') return;
+    if (el.getAttribute && el.getAttribute('data-kentaur-ai-studio-ui') === '1') return;
     ensureOverlay();
     var rect = el.getBoundingClientRect();
     highlightEl.style.display = 'block';
@@ -415,7 +415,7 @@ export const BRIDGE_SCRIPT = `(function () {
     if (!pickerActive) return;
     var el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el || el === lastHoverTarget) return;
-    if (el.getAttribute && el.getAttribute('data-dsh-ai-studio-ui') === '1') return;
+    if (el.getAttribute && el.getAttribute('data-kentaur-ai-studio-ui') === '1') return;
     lastHoverTarget = el;
     paintOverlay(el);
   }
@@ -427,7 +427,7 @@ export const BRIDGE_SCRIPT = `(function () {
     e.stopImmediatePropagation();
     var el = document.elementFromPoint(e.clientX, e.clientY) || e.target;
     if (!el || el.nodeType !== 1) return;
-    if (el.getAttribute && el.getAttribute('data-dsh-ai-studio-ui') === '1') return;
+    if (el.getAttribute && el.getAttribute('data-kentaur-ai-studio-ui') === '1') return;
     paintOverlay(el);
     post('element-picked', snapshotElement(el));
   }

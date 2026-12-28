@@ -1,14 +1,17 @@
 {
-  "name": "dsh-ai-studio",
-  "displayName": "DSH AI Studio",
-  "version": "0.4.1",
-  "description": "DSH AI Studio by Kentaur Soft Inc. \u2014 Workspace-scoped live web/app preview with streaming, WebSocket/HMR support, DOM element inspector, WYSIWYG live-overlay screenshot annotation, and runtime error handoff for DeepSeek Harness.",
+  "name": "kentaur-ai-studio",
+  "displayName": "Kentaur AI Studio",
+  "version": "0.5.0",
+  "description": "Kentaur AI Studio by Kentaur Soft Inc. \u2014 workspace-scoped live web/app preview, DOM inspector, WYSIWYG screenshot annotation, screenshot evidence tools, and a harness-agnostic MCP stdio server + local web UI core; native DSH plugin included.",
   "author": "Kentaur Soft Inc.",
   "license": "MIT",
   "type": "module",
   "keywords": [
+    "kentaur-ai-studio",
     "deepseek-harness",
     "dsh-plugin",
+    "mcp",
+    "mcp-server",
     "ai-studio",
     "live-preview",
     "dom-inspector",
@@ -23,12 +26,20 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./icon": "./icon.svg",
     "./icon.svg": "./icon.svg",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./local-studio": "./core/local-studio.mjs",
+    "./ui": "./ui/index.html",
+    "./mcp-server": "./bin/kentaur-ai-studio-mcp.mjs"
   },
   "files": [
     "index.js",
     "client.js",
     "host",
+    "core",
+    "ui",
+    "bin",
+    "configs",
+    "docs",
     "locale",
     "cordis.patch.yml",
     "icon.svg",
@@ -57,15 +68,21 @@
     }
   },
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node --check host/config.js && node --check host/auth.js && node --check host/allowlist.js && node --check host/workspace.js && node --check host/proxy.js && node --check host/screenshot.js && node --check host/bridge-script.js",
-    "test": "node --test --test-concurrency=1 test/*.test.mjs"
+    "check": "node --check index.js && node --check client.js && node --check host/config.js && node --check host/auth.js && node --check host/allowlist.js && node --check host/workspace.js && node --check host/proxy.js && node --check host/screenshot.js && node --check host/bridge-script.js && node --check core/local-studio.mjs && node --check bin/kentaur-ai-studio-mcp.mjs && node --check bin/kentaur-ai-studio-ui.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "mcp": "node bin/kentaur-ai-studio-mcp.mjs",
+    "ui": "node bin/kentaur-ai-studio-ui.mjs"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kentaurch/dsh-ai-studio.git"
+    "url": "git+https://github.com/kentaurch/kentaur-ai-studio.git"
   },
-  "homepage": "https://github.com/kentaurch/dsh-ai-studio#readme",
+  "homepage": "https://github.com/kentaurch/kentaur-ai-studio#readme",
   "bugs": {
-    "url": "https://github.com/kentaurch/dsh-ai-studio/issues"
+    "url": "https://github.com/kentaurch/kentaur-ai-studio/issues"
+  },
+  "bin": {
+    "kentaur-ai-studio-mcp": "./bin/kentaur-ai-studio-mcp.mjs",
+    "kentaur-ai-studio-ui": "./bin/kentaur-ai-studio-ui.mjs"
   }
 }

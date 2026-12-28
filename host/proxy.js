@@ -1,5 +1,5 @@
 /**
- * Authenticated loopback-only HTTP reverse proxy for DSH AI Studio live previews.
+ * Authenticated loopback-only HTTP reverse proxy for Kentaur AI Studio live previews.
  *
  * Security & fidelity controls:
  *   - Fail-closed admission via authorizeRequest()
@@ -13,7 +13,7 @@
  *   - Proxies WebSocket upgrades through `/preview/<port>/__ws__?to=<path>`
  *   - Strips X-Frame-Options, Refresh, and framing-blocking CSP while setting Referrer-Policy: no-referrer
  *
- * @module dsh-ai-studio/host/proxy
+ * @module kentaur-ai-studio/host/proxy
  */
 
 import http from 'node:http'
@@ -49,7 +49,7 @@ const STRIPPED_RESPONSE_HEADERS = new Set([
 /** Cookie prefixes/names belonging to DSH or SSO gateways that must never reach previewed apps. */
 const DSH_COOKIE_RE = /^(?:__host-|__secure-|dsh[_-]|better-auth|session_token|caddy|cf_)/i
 
-/** Parse `/dsh-ai-studio/preview/<port>/<rest>` into `{ portStr, targetPath }`. */
+/** Parse `/kentaur-ai-studio/preview/<port>/<rest>` into `{ portStr, targetPath }`. */
 export function parsePreviewRoute(rawUrl, previewPrefix) {
   let parsed
   try {
@@ -78,8 +78,8 @@ export function stripCacheBuster(rawPath) {
   const input = typeof rawPath === 'string' && rawPath ? rawPath : '/'
   try {
     const parsed = new URL(input, BASE_PARSE_ORIGIN)
-    if (!parsed.searchParams.has('_dshas')) return input
-    parsed.searchParams.delete('_dshas')
+    if (!parsed.searchParams.has('_kas')) return input
+    parsed.searchParams.delete('_kas')
     return `${parsed.pathname}${parsed.search}`
   } catch {
     return input
@@ -265,7 +265,7 @@ export function rewriteHtmlForPreview(html, previewMount, bridgePath) {
     (_m, head, rel) => `${head}${prefixMountPath(mount, rel)}`,
   )
 
-  const bridgeTag = `<script src="${bridgePath}" data-dsh-ai-studio-ui="1"></script>`
+  const bridgeTag = `<script src="${bridgePath}" data-kentaur-ai-studio-ui="1"></script>`
   if (!out.includes(`src="${bridgePath}"`) && !out.includes(`src='${bridgePath}'`)) {
     if (/<head\b[^>]*>/i.test(out)) {
       out = out.replace(/<head\b[^>]*>/i, (m) => `${m}${bridgeTag}`)
@@ -324,7 +324,7 @@ export function createPreviewProxyHandler(options) {
     // Mount-scoped internal studio endpoint (receives preview-scoped app cookies)
     if (typeof onInternalRequest === 'function' && method === 'POST') {
       const internalRoute = parsePreviewRoute(req.url, previewPrefix)
-      if (internalRoute.ok && internalRoute.targetPath.split('?')[0] === '/__dshas_screenshot') {
+      if (internalRoute.ok && internalRoute.targetPath.split('?')[0] === '/__kas_screenshot') {
         if (!proxyEnabled) {
           sendText(res, 503, proxyDisabledReason || 'preview proxy disabled')
           return
@@ -352,7 +352,7 @@ export function createPreviewProxyHandler(options) {
 
     // Never allow a previewed app to register a Service Worker under DSH's origin
     if (String(headerOf(req, 'service-worker') || '').toLowerCase() === 'script') {
-      sendText(res, 403, 'service worker registration is blocked inside DSH AI Studio preview')
+      sendText(res, 403, 'service worker registration is blocked inside Kentaur AI Studio preview')
       return
     }
 

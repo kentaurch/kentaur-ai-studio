@@ -1,10 +1,10 @@
 /**
- * Fail-closed connection admission and CSRF/proxy-header guard for DSH AI Studio.
+ * Fail-closed connection admission and CSRF/proxy-header guard for Kentaur AI Studio.
  *
- * @module dsh-ai-studio/host/auth
+ * @module kentaur-ai-studio/host/auth
  */
 
-export const CLIENT_HEADER = 'x-dsh-ai-studio'
+export const CLIENT_HEADER = 'x-kentaur-ai-studio'
 
 export const FORWARDING_HEADERS = Object.freeze([
   'forwarded',

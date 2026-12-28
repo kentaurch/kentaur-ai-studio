@@ -21,16 +21,19 @@ import { isSafeWorkspaceRelPath } from '../host/workspace.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
-describe('DSH AI Studio package metadata', () => {
+describe('Kentaur AI Studio package metadata', () => {
   it('declares a DSH bundle and expected exports', async () => {
     const pkg = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8'))
-    assert.equal(pkg.name, 'dsh-ai-studio')
+    assert.equal(pkg.name, 'kentaur-ai-studio')
     assert.equal(pkg.license, 'MIT')
     assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml')
     assert.equal(pkg.exports['.'], './index.js')
     assert.equal(pkg.exports['./client'], './client.js')
     assert.equal(pkg.exports['./package.json'], './package.json')
-    for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md']) {
+    assert.equal(pkg.bin['kentaur-ai-studio-mcp'], './bin/kentaur-ai-studio-mcp.mjs')
+    assert.equal(pkg.bin['kentaur-ai-studio-ui'], './bin/kentaur-ai-studio-ui.mjs')
+    assert.equal(pkg.exports['./local-studio'], './core/local-studio.mjs')
+    for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'LICENSE', 'SECURITY.md', 'CHANGELOG.md', 'core/local-studio.mjs', 'ui/index.html', 'bin/kentaur-ai-studio-mcp.mjs', 'bin/kentaur-ai-studio-ui.mjs']) {
       assert.equal(await fs.stat(path.join(ROOT, file)).then(() => true, () => false), true, `${file} missing`)
     }
   })

@@ -1,16 +1,16 @@
 /**
- * DSH AI Studio (`dsh-ai-studio`) by Kentaur Soft Inc. — Host half (v0.4.0).
+ * Kentaur AI Studio (`kentaur-ai-studio`) by Kentaur Soft Inc. — Host half (v0.4.0).
  *
  * Registers same-origin, connection-admitted, workspace-scoped routes:
- *   - GET  /dsh-ai-studio/api/health
- *   - GET  /dsh-ai-studio/api/targets?session=<id>&refresh=1
- *   - POST /dsh-ai-studio/api/screenshot
- *   - GET  /dsh-ai-studio/bridge.js
- *   - GET|HEAD (+ optional mutations when allowMutations: true) /dsh-ai-studio/preview/<port>/<path>
- *   - WS   /dsh-ai-studio/preview/<port>/__ws__?to=<path>
- *   - GET|HEAD /dsh-ai-studio/workspace/<sessionId>/<path>
+ *   - GET  /kentaur-ai-studio/api/health
+ *   - GET  /kentaur-ai-studio/api/targets?session=<id>&refresh=1
+ *   - POST /kentaur-ai-studio/api/screenshot
+ *   - GET  /kentaur-ai-studio/bridge.js
+ *   - GET|HEAD (+ optional mutations when allowMutations: true) /kentaur-ai-studio/preview/<port>/<path>
+ *   - WS   /kentaur-ai-studio/preview/<port>/__ws__?to=<path>
+ *   - GET|HEAD /kentaur-ai-studio/workspace/<sessionId>/<path>
  *
- * @module dsh-ai-studio
+ * @module kentaur-ai-studio
  */
 
 import { promises as fs } from 'node:fs'
@@ -41,15 +41,15 @@ import {
 } from './host/proxy.js'
 import { captureLoopbackScreenshot, createCaptureLimiter, findChromiumBinary } from './host/screenshot.js'
 
-export const name = 'dsh-ai-studio'
+export const name = 'kentaur-ai-studio'
 export const inject = ['webServer', 'connection']
 
-const VERSION = '0.4.1'
+const VERSION = '0.5.0'
 const LOOPBACK_HOST = '127.0.0.1'
 const BASE_PARSE_ORIGIN = ['http:', '', LOOPBACK_HOST].join('/')
 const TARGET_CACHE_TTL_MS = 10000
 
-const PREFIX = '/dsh-ai-studio'
+const PREFIX = '/kentaur-ai-studio'
 const HEALTH_PATH = `${PREFIX}/api/health`
 const TARGETS_PATH = `${PREFIX}/api/targets`
 const SCREENSHOT_PATH = `${PREFIX}/api/screenshot`
@@ -114,14 +114,14 @@ export function apply(ctx, rawConfig) {
   const config = normalizeConfig(rawConfig, { listenerOrigin: origin })
   const log = (line) => {
     try {
-      ctx.logger?.info?.(`dsh-ai-studio: ${line}`)
+      ctx.logger?.info?.(`kentaur-ai-studio: ${line}`)
     } catch {
       /* ignore */
     }
   }
   const warn = (line) => {
     try {
-      ctx.logger?.warn?.(`dsh-ai-studio: ${line}`)
+      ctx.logger?.warn?.(`kentaur-ai-studio: ${line}`)
     } catch {
       /* ignore */
     }
@@ -169,7 +169,7 @@ export function apply(ctx, rawConfig) {
       targetCache.clear()
       targetInflight.clear()
     },
-    'dsh-ai-studio: cleanup',
+    'kentaur-ai-studio: cleanup',
   )
 
   let ensureUpgradeRoute = () => {}
@@ -234,7 +234,7 @@ export function apply(ctx, rawConfig) {
             : false
           sendJson(res, 200, {
             ok: true,
-            name: 'DSH AI Studio',
+            name: 'Kentaur AI Studio',
             vendor: 'Kentaur Soft Inc.',
             version: VERSION,
             proxy: {
@@ -258,7 +258,7 @@ export function apply(ctx, rawConfig) {
           })
         },
       }),
-    'dsh-ai-studio: health route',
+    'kentaur-ai-studio: health route',
   )
 
   // 2) Strictly workspace-scoped target resolution endpoint
@@ -307,7 +307,7 @@ export function apply(ctx, rawConfig) {
           sendJson(res, 200, { ok: true, ...resolved })
         },
       }),
-    'dsh-ai-studio: targets route',
+    'kentaur-ai-studio: targets route',
   )
 
   // Shared screenshot capture handler for the public API route and the
@@ -448,7 +448,7 @@ export function apply(ctx, rawConfig) {
         path: SCREENSHOT_PATH,
         handler: (req, res) => handleScreenshotCapture(req, res, null),
       }),
-    'dsh-ai-studio: screenshot route',
+    'kentaur-ai-studio: screenshot route',
   )
 
   // 4) Injected iframe bridge script
@@ -480,7 +480,7 @@ export function apply(ctx, rawConfig) {
           res.end(req.method === 'HEAD' ? undefined : bridgeBytes)
         },
       }),
-    'dsh-ai-studio: bridge script route',
+    'kentaur-ai-studio: bridge script route',
   )
 
   // 5) Loopback preview reverse proxy (+ WebSocket upgrade proxy)
@@ -503,7 +503,7 @@ export function apply(ctx, rawConfig) {
         path: PREVIEW_PREFIX,
         handler: previewHandler,
       }),
-    'dsh-ai-studio: preview proxy route',
+    'kentaur-ai-studio: preview proxy route',
   )
 
   const upgradeHandler = createUpgradeProxyHandler({
@@ -548,7 +548,7 @@ export function apply(ctx, rawConfig) {
         path: WORKSPACE_PREFIX,
         handler: workspaceHandler,
       }),
-    'dsh-ai-studio: workspace static route',
+    'kentaur-ai-studio: workspace static route',
   )
 
   // 7) Workspace-scoped agent tools for automation
@@ -556,7 +556,7 @@ export function apply(ctx, rawConfig) {
     ctx.inject(['tools'], (toolCtx) => {
       const renderJson = (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }]
       const targetsDef = {
-        name: 'dsh_ai_studio_targets',
+        name: 'kentaur_ai_studio_targets',
         description:
           'Discover previewable web-app servers or static index.html entries belonging strictly to the active DeepSeek Harness session workspace. Returns targets with confidence/source metadata and studio capabilities.',
         parameters: {
@@ -586,17 +586,17 @@ export function apply(ctx, rawConfig) {
           }
         },
       }
-      toolCtx.effect(() => toolCtx.tools.register(targetsDef), 'dsh-ai-studio: tool dsh_ai_studio_targets')
+      toolCtx.effect(() => toolCtx.tools.register(targetsDef), 'kentaur-ai-studio: tool kentaur_ai_studio_targets')
 
       const screenshotDef = {
-        name: 'dsh_ai_studio_screenshot',
+        name: 'kentaur_ai_studio_screenshot',
         description:
           'Capture a PNG screenshot of a workspace-scoped web preview target for the active DeepSeek Harness session. Saves the PNG to a host temp path and returns metadata; use read_image on that path to inspect it.',
         parameters: {
           type: 'object',
           additionalProperties: false,
           properties: {
-            targetId: { type: 'string', description: 'Optional target id from dsh_ai_studio_targets; defaults to the confirmed workspace target.' },
+            targetId: { type: 'string', description: 'Optional target id from kentaur_ai_studio_targets; defaults to the confirmed workspace target.' },
             path: { type: 'string', description: 'Optional app route path beginning with / (defaults to the target defaultPath).' },
             width: { type: 'number', description: 'Viewport width in CSS pixels (clamped by server policy).' },
             height: { type: 'number', description: 'Viewport height in CSS pixels (clamped by server policy).' },
@@ -626,7 +626,7 @@ export function apply(ctx, rawConfig) {
             return {
               ok: false,
               error: resolved.hasWorkspace
-                ? 'no unambiguous preview target; call dsh_ai_studio_targets and pass targetId explicitly'
+                ? 'no unambiguous preview target; call kentaur_ai_studio_targets and pass targetId explicitly'
                 : 'no active workspace found for this session',
               targets: targets.map((item) => ({ id: item.id, label: item.label, confidence: item.confidence })),
             }
@@ -670,7 +670,7 @@ export function apply(ctx, rawConfig) {
             }
             if (!shot.ok) return { ok: false, error: shot.reason }
             const safeSid = sid.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80) || 'session'
-            const captureDir = path.join(os.tmpdir(), 'dsh-ai-studio-captures')
+            const captureDir = path.join(os.tmpdir(), 'kentaur-ai-studio-captures')
             await fs.mkdir(captureDir, { recursive: true })
             const filePath = path.join(captureDir, `${safeSid}-${Date.now()}.png`)
             const base64 = shot.dataUrl.slice(shot.dataUrl.indexOf(',') + 1)
@@ -696,10 +696,10 @@ export function apply(ctx, rawConfig) {
           }
         },
       }
-      toolCtx.effect(() => toolCtx.tools.register(screenshotDef), 'dsh-ai-studio: tool dsh_ai_studio_screenshot')
-      log('agent tools registered (dsh_ai_studio_targets, dsh_ai_studio_screenshot)')
+      toolCtx.effect(() => toolCtx.tools.register(screenshotDef), 'kentaur-ai-studio: tool kentaur_ai_studio_screenshot')
+      log('agent tools registered (kentaur_ai_studio_targets, kentaur_ai_studio_screenshot)')
     })
   }
 
-  log(`activated DSH AI Studio v${VERSION} by Kentaur Soft Inc.`)
+  log(`activated Kentaur AI Studio v${VERSION} by Kentaur Soft Inc.`)
 }

@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-ai-studio',
+  id: 'kentaur-ai-studio',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -11,18 +11,18 @@ window.__ModuleLoader__.load({
     var module = { exports: {} }
     var exports = module.exports
 
-    const NS = 'dsh-ai-studio'
-    const TAB_ID = 'dsh-ai-studio'
-    const KIND = 'dsh-ai-studio'
-    const PROTO = 'dsh-ai-studio/v1'
-    const CLIENT_HEADER = 'x-dsh-ai-studio'
-    const PREFIX = '/dsh-ai-studio'
+    const NS = 'kentaur-ai-studio'
+    const TAB_ID = 'kentaur-ai-studio'
+    const KIND = 'kentaur-ai-studio'
+    const PROTO = 'kentaur-ai-studio/v1'
+    const CLIENT_HEADER = 'x-kentaur-ai-studio'
+    const PREFIX = '/kentaur-ai-studio'
 
     const EN = {
-      tabTitle: 'DSH AI Studio',
-      brandTitle: 'DSH AI Studio',
+      tabTitle: 'Kentaur AI Studio',
+      brandTitle: 'Kentaur AI Studio',
       brandVendor: 'Kentaur Soft Inc.',
-      guideTitle: 'DSH AI Studio',
+      guideTitle: 'Kentaur AI Studio',
       guideDescription: 'By Kentaur Soft Inc. — Workspace-scoped live web/app preview, DOM element inspector, WYSIWYG live-overlay screenshot annotation, and runtime error handoff.',
       back: 'Back',
       forward: 'Forward',
@@ -64,7 +64,7 @@ window.__ModuleLoader__.load({
       manualConnect: 'Connect',
       composerAttached: 'Attached to chat composer — review and press Enter to send.',
       composerCopied: 'Copied to clipboard — paste into the chat composer.',
-      composerMissing: 'Open a chat session first so DSH AI Studio can attach to the composer.',
+      composerMissing: 'Open a chat session first so Kentaur AI Studio can attach to the composer.',
     }
 
     const VIEWPORTS = [
@@ -226,7 +226,7 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * DSH AI Studio Smart Smiling Whale SVG Logo (matches icon.svg).
+     * Kentaur AI Studio Smart Smiling Whale SVG Logo (matches icon.svg).
      * Explicit high-contrast colors (zero currentColor) for crisp rendering across dark & light surfaces.
      */
     function WhaleLogo(props) {
@@ -239,7 +239,7 @@ window.__ModuleLoader__.load({
           width: px,
           height: px,
           role: 'img',
-          'aria-label': 'DSH AI Studio by Kentaur Soft Inc.',
+          'aria-label': 'Kentaur AI Studio by Kentaur Soft Inc.',
           style: { flexShrink: 0, display: 'block' },
         },
         h('rect', { x: '2', y: '2', width: '60', height: '60', rx: '14', fill: '#141620', stroke: '#32374A', strokeWidth: '1.8' }),
@@ -268,122 +268,122 @@ window.__ModuleLoader__.load({
     }
 
     const STYLES = [
-      '.dshas-root{--dshas-bg:#0a0a0a;--dshas-panel:#141414;--dshas-surface:#1c1c1e;--dshas-border:#27272a;--dshas-border-strong:#71717a;--dshas-text:#f4f4f5;--dshas-text-2:#c4c4cc;--dshas-muted:#a1a1aa;--dshas-placeholder:#9a9aa5;--dshas-danger:#fda4af;--dshas-ok:#34d399;--dshas-warn:#fcd34d;display:flex;flex-direction:column;height:100%;width:100%;background:var(--dshas-bg);color:var(--dshas-text);font:13px/1.4 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;user-select:none;box-sizing:border-box;container-type:inline-size;container-name:dshas}',
-      '.dshas-root *,.dshas-root *::before,.dshas-root *::after{box-sizing:border-box}',
-      '.dshas-root button:focus-visible,.dshas-root input:focus-visible,.dshas-root select:focus-visible,.dshas-root textarea:focus-visible{outline:2px solid #a1a1aa;outline-offset:2px}',
-      '.dshas-topbar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--dshas-panel);border-bottom:1px solid var(--dshas-border);min-height:44px;flex-wrap:nowrap;overflow:visible}',
-      '.dshas-brand{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:8px;background:#181a22;border:1px solid var(--dshas-border);flex-shrink:0}',
-      '.dshas-group{display:inline-flex;align-items:center;gap:2px;background:var(--dshas-surface);border:1px solid var(--dshas-border);border-radius:7px;padding:2px;flex-shrink:0}',
-      '.dshas-ibtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;min-width:28px;padding:0 7px;background:transparent;color:var(--dshas-muted);border:1px solid transparent;border-radius:5px;font:12px/1 inherit;cursor:pointer;transition:background 120ms,color 120ms,border-color 120ms;white-space:nowrap}',
-      '.dshas-ibtn:hover:not(:disabled){background:#242428;color:var(--dshas-text)}',
-      '.dshas-ibtn:disabled{opacity:0.45;cursor:not-allowed}',
-      '.dshas-ibtn-active{background:#2a2a2f;color:var(--dshas-text);border-color:var(--dshas-border-strong);font-weight:600}',
-      '.dshas-ibtn-active:hover:not(:disabled){background:#303036;color:var(--dshas-text)}',
-      '.dshas-vpbtn-active{background:#2a2a2f;color:var(--dshas-text);border-color:var(--dshas-border-strong);font-weight:600}',
-      '.dshas-vpbtn-active:hover:not(:disabled){background:#303036;color:var(--dshas-text)}',
-      '.dshas-vp-select{display:none;height:32px;min-width:88px;max-width:132px;background:var(--dshas-surface);color:var(--dshas-text);border:1px solid var(--dshas-border-strong);border-radius:7px;padding:0 8px;font:12px/1.2 inherit;cursor:pointer;flex-shrink:0}',
-      '.dshas-vp-select:disabled{opacity:0.45;cursor:not-allowed}',
-      '.dshas-vp-select option{background:var(--dshas-panel);color:var(--dshas-text)}',
-      '.dshas-address{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:32px;background:var(--dshas-surface);border:1px solid var(--dshas-border-strong);border-radius:7px;padding:0 4px 0 8px;transition:border-color 120ms}',
-      '.dshas-address:focus-within{border-color:#d4d4d8}',
-      '.dshas-dot{width:7px;height:7px;border-radius:999px;background:var(--dshas-ok);flex-shrink:0}',
-      '.dshas-dot-idle{background:#71717a}',
-      '.dshas-select{background:transparent;color:var(--dshas-text);border:0;outline:none;font:12px/1.2 inherit;font-weight:500;max-width:205px;min-width:0;cursor:pointer;padding:2px 4px 2px 0}',
-      '.dshas-select option{background:var(--dshas-panel);color:var(--dshas-text)}',
-      '.dshas-vsep{width:1px;height:16px;background:var(--dshas-border);flex-shrink:0}',
-      '.dshas-path{flex:1;min-width:40px;background:transparent;color:#e4e4e7;border:0;outline:none;font:12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;user-select:text}',
-      '.dshas-path::placeholder{color:var(--dshas-placeholder)}',
-      '.dshas-errbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;background:var(--dshas-surface);color:var(--dshas-muted);border:1px solid var(--dshas-border);border-radius:7px;font:12px/1 inherit;cursor:pointer;flex-shrink:0}',
-      '.dshas-errbtn:hover{background:#242428;color:var(--dshas-text)}',
-      '.dshas-errbtn-has{border-color:rgba(244,63,94,0.45);background:rgba(244,63,94,0.12);color:var(--dshas-danger)}',
-      '.dshas-errbtn-has:hover{background:rgba(244,63,94,0.20)}',
-      '.dshas-ro-badge{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:999px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);color:var(--dshas-warn);font-size:10.5px;font-weight:600;white-space:nowrap;flex-shrink:0}',
-      '.dshas-stage{position:relative;flex:1;min-height:180px;background:var(--dshas-bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:24px 24px 64px}',
-      '.dshas-stage-empty{align-items:center;padding:24px}',
-      '.dshas-stage-full{padding:0}',
-      '.dshas-frame-wrap{position:relative;background:var(--dshas-bg);border:1px solid var(--dshas-border);border-radius:8px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.55);flex-shrink:0}',
-      '.dshas-frame-wrap-full{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}',
-      '.dshas-iframe{display:block;border:0;width:100%;height:100%;background:var(--dshas-bg)}',
-      '.dshas-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:20;cursor:crosshair;touch-action:none}',
-      '.dshas-popover{position:absolute;z-index:35;display:flex;align-items:center;gap:4px;padding:4px;background:var(--dshas-panel);border:1px solid #3f3f46;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,0.65);min-width:230px;max-width:300px}',
-      '.dshas-popover input{flex:1;min-width:140px;height:26px;background:var(--dshas-surface);color:var(--dshas-text);border:1px solid var(--dshas-border-strong);border-radius:5px;padding:0 8px;font:12px/1.2 inherit;outline:none;user-select:text}',
-      '.dshas-pill-wrap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:4px;padding:4px 6px;background:rgba(20,20,20,0.94);border:1px solid var(--dshas-border);border-radius:999px;max-width:calc(100% - 20px);overflow-x:auto}',
-      '.dshas-pill-wrap::-webkit-scrollbar{height:0}',
-      '.dshas-pill-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;background:transparent;color:var(--dshas-muted);border:0;border-radius:999px;font:12px/1 inherit;font-weight:500;cursor:pointer;white-space:nowrap;transition:background 120ms,color 120ms}',
-      '.dshas-pill-btn:hover:not(:disabled){background:#242428;color:var(--dshas-text)}',
-      '.dshas-pill-btn:disabled{opacity:0.45;cursor:not-allowed}',
-      '.dshas-pill-btn-active{background:#2a2a2f;color:var(--dshas-text);font-weight:600}',
-      '.dshas-pill-btn-active:hover:not(:disabled){background:#303036;color:var(--dshas-text)}',
-      '.dshas-pill-icon{width:30px;padding:0;justify-content:center}',
-      '.dshas-swatch{width:16px;height:16px;border-radius:999px;border:2px solid var(--dshas-border);cursor:pointer;padding:0;flex-shrink:0;transition:transform 100ms,border-color 100ms}',
-      '.dshas-swatch-active{border-color:var(--dshas-text);transform:scale(1.16)}',
-      '.dshas-dock{background:var(--dshas-panel);border-top:1px solid var(--dshas-border);padding:10px;display:flex;flex-direction:column;gap:8px;max-height:38%;overflow:auto}',
-      '.dshas-dock-error{background:rgba(244,63,94,0.10);border:1px solid rgba(244,63,94,0.35);border-radius:8px;padding:8px 10px;color:var(--dshas-danger);font-size:12px;line-height:1.45;overflow-wrap:anywhere}',
-      '.dshas-chips{display:flex;flex-wrap:wrap;gap:5px}',
-      '.dshas-chip{display:inline-flex;align-items:center;gap:6px;height:24px;background:var(--dshas-surface);border:1px solid var(--dshas-border);border-radius:6px;padding:0 6px 0 8px;font-size:11.5px;color:#e4e4e7;max-width:260px}',
-      '.dshas-chip-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}',
-      '.dshas-chip-x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;background:transparent;border:0;color:var(--dshas-muted);cursor:pointer;border-radius:4px;padding:0}',
-      '.dshas-chip-x:hover{background:#242428;color:var(--dshas-text)}',
-      '.dshas-composer{display:flex;align-items:flex-end;gap:8px}',
-      '.dshas-textarea{flex:1;min-width:0;background:var(--dshas-surface);color:var(--dshas-text);border:1px solid var(--dshas-border-strong);border-radius:8px;padding:8px 10px;font:13px/1.4 inherit;resize:vertical;min-height:40px;max-height:110px;outline:none;box-sizing:border-box;user-select:text}',
-      '.dshas-textarea::placeholder{color:var(--dshas-placeholder);opacity:1}',
-      '.dshas-textarea:disabled{background:#171719;color:#8f8f99;border-color:var(--dshas-border-strong);cursor:not-allowed;resize:none}',
-      '.dshas-textarea:disabled::placeholder{color:var(--dshas-placeholder);opacity:1}',
-      '.dshas-action-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;background:var(--dshas-surface);color:#e4e4e7;border:1px solid #3f3f46;border-radius:8px;font:12.5px/1 inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
-      '.dshas-action-btn:hover:not(:disabled){background:#242428;border-color:var(--dshas-border-strong)}',
-      '.dshas-action-btn:disabled{background:#171719;color:#8f8f99;border-color:var(--dshas-border);cursor:not-allowed}',
-      '.dshas-action-primary{background:var(--dshas-text);color:#0a0a0a;border-color:var(--dshas-text);font-weight:600}',
-      '.dshas-action-primary:hover:not(:disabled){background:#e4e4e7;border-color:#e4e4e7}',
-      '.dshas-action-primary:disabled{background:var(--dshas-surface);color:#8f8f99;border-color:var(--dshas-border)}',
-      '.dshas-status-ok{color:var(--dshas-ok)}',
-      '.dshas-status-err{color:var(--dshas-danger)}',
-      '.dshas-err-drawer{background:var(--dshas-surface);border:1px solid rgba(244,63,94,0.35);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-height:125px;overflow:auto}',
-      '.dshas-err-row{font:11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dshas-danger);word-break:break-word}',
-      '.dshas-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
-      '.dshas-empty{margin:auto;width:100%;max-width:560px;padding:32px;background:var(--dshas-panel);border:1px solid var(--dshas-border);border-radius:12px;display:flex;flex-direction:column;align-items:stretch;gap:24px;text-align:left}',
-      '.dshas-empty-title{font-size:16px;line-height:1.35;font-weight:600;color:var(--dshas-text);margin:0;text-align:center;overflow-wrap:anywhere}',
-      '.dshas-port-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;margin:0 auto}',
-      '.dshas-label{display:block;margin:0;font-size:12px;line-height:1.35;font-weight:600;color:#d4d4d8}',
-      '.dshas-port-row{display:flex;align-items:center;gap:8px}',
-      '.dshas-input{flex:1;min-width:0;width:100%;height:36px;background:var(--dshas-surface);color:var(--dshas-text);border:1px solid var(--dshas-border-strong);border-radius:8px;padding:0 10px;font:13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none;user-select:text}',
-      '.dshas-input::placeholder{color:var(--dshas-placeholder);opacity:1}',
-      '.dshas-input:focus-visible{border-color:#d4d4d8}',
-      '.dshas-input[aria-invalid="true"]{border-color:var(--dshas-danger)}',
-      '.dshas-input:disabled{background:#171719;color:#8f8f99;border-color:var(--dshas-border-strong);cursor:not-allowed}',
-      '.dshas-field-error{margin:0;font-size:12px;line-height:1.45;color:var(--dshas-danger);overflow-wrap:anywhere}',
-      '.dshas-steps{list-style:none;margin:0 auto;padding:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;font-size:13px;line-height:1.5;color:#d4d4d8;text-align:left}',
-      '.dshas-steps li{margin:0;padding:0;overflow-wrap:anywhere}',
-      '.dshas-steps code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dshas-text);background:var(--dshas-surface);border:1px solid #3f3f46;border-radius:4px;padding:1px 5px}',
-      '.dshas-empty-actions{display:flex;justify-content:center}',
-      '.dshas-link-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--dshas-muted);font:12.5px/1.2 inherit;font-weight:500;cursor:pointer}',
-      '.dshas-link-btn:hover:not(:disabled){background:var(--dshas-surface);color:var(--dshas-text)}',
-      '.dshas-link-btn:disabled{color:#8f8f99;background:transparent;cursor:not-allowed}',
-      '.dshas-candidates{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;margin:0 auto}',
-      '.dshas-candidates .dshas-action-btn{justify-content:flex-start;width:100%;height:auto;min-height:36px;padding:8px 10px;white-space:normal;text-align:left;overflow:hidden;text-overflow:ellipsis}',
-      '@container dshas (max-width: 640px){',
-      '  .dshas-topbar{gap:4px;padding:6px 8px}',
-      '  .dshas-brand{width:28px;height:28px}',
-      '  .dshas-address{min-width:0;height:30px}',
-      '  .dshas-vp-group{display:none}',
-      '  .dshas-vp-select{display:block}',
-      '  .dshas-stage{padding:16px 12px 56px}',
-      '  .dshas-stage-empty{padding:16px 12px}',
-      '  .dshas-empty{padding:20px;gap:24px}',
-      '  .dshas-port-row{flex-direction:column;align-items:stretch}',
-      '  .dshas-port-row .dshas-input{flex:none;height:36px;width:100%}',
-      '  .dshas-port-row .dshas-action-btn{width:100%}',
-      '  .dshas-candidates{max-width:100%}',
-      '  .dshas-dock{padding:8px}',
+      '.kas-root{--kas-bg:#0a0a0a;--kas-panel:#141414;--kas-surface:#1c1c1e;--kas-border:#27272a;--kas-border-strong:#71717a;--kas-text:#f4f4f5;--kas-text-2:#c4c4cc;--kas-muted:#a1a1aa;--kas-placeholder:#9a9aa5;--kas-danger:#fda4af;--kas-ok:#34d399;--kas-warn:#fcd34d;display:flex;flex-direction:column;height:100%;width:100%;background:var(--kas-bg);color:var(--kas-text);font:13px/1.4 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;user-select:none;box-sizing:border-box;container-type:inline-size;container-name:kas}',
+      '.kas-root *,.kas-root *::before,.kas-root *::after{box-sizing:border-box}',
+      '.kas-root button:focus-visible,.kas-root input:focus-visible,.kas-root select:focus-visible,.kas-root textarea:focus-visible{outline:2px solid #a1a1aa;outline-offset:2px}',
+      '.kas-topbar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--kas-panel);border-bottom:1px solid var(--kas-border);min-height:44px;flex-wrap:nowrap;overflow:visible}',
+      '.kas-brand{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:8px;background:#181a22;border:1px solid var(--kas-border);flex-shrink:0}',
+      '.kas-group{display:inline-flex;align-items:center;gap:2px;background:var(--kas-surface);border:1px solid var(--kas-border);border-radius:7px;padding:2px;flex-shrink:0}',
+      '.kas-ibtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;min-width:28px;padding:0 7px;background:transparent;color:var(--kas-muted);border:1px solid transparent;border-radius:5px;font:12px/1 inherit;cursor:pointer;transition:background 120ms,color 120ms,border-color 120ms;white-space:nowrap}',
+      '.kas-ibtn:hover:not(:disabled){background:#242428;color:var(--kas-text)}',
+      '.kas-ibtn:disabled{opacity:0.45;cursor:not-allowed}',
+      '.kas-ibtn-active{background:#2a2a2f;color:var(--kas-text);border-color:var(--kas-border-strong);font-weight:600}',
+      '.kas-ibtn-active:hover:not(:disabled){background:#303036;color:var(--kas-text)}',
+      '.kas-vpbtn-active{background:#2a2a2f;color:var(--kas-text);border-color:var(--kas-border-strong);font-weight:600}',
+      '.kas-vpbtn-active:hover:not(:disabled){background:#303036;color:var(--kas-text)}',
+      '.kas-vp-select{display:none;height:32px;min-width:88px;max-width:132px;background:var(--kas-surface);color:var(--kas-text);border:1px solid var(--kas-border-strong);border-radius:7px;padding:0 8px;font:12px/1.2 inherit;cursor:pointer;flex-shrink:0}',
+      '.kas-vp-select:disabled{opacity:0.45;cursor:not-allowed}',
+      '.kas-vp-select option{background:var(--kas-panel);color:var(--kas-text)}',
+      '.kas-address{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:32px;background:var(--kas-surface);border:1px solid var(--kas-border-strong);border-radius:7px;padding:0 4px 0 8px;transition:border-color 120ms}',
+      '.kas-address:focus-within{border-color:#d4d4d8}',
+      '.kas-dot{width:7px;height:7px;border-radius:999px;background:var(--kas-ok);flex-shrink:0}',
+      '.kas-dot-idle{background:#71717a}',
+      '.kas-select{background:transparent;color:var(--kas-text);border:0;outline:none;font:12px/1.2 inherit;font-weight:500;max-width:205px;min-width:0;cursor:pointer;padding:2px 4px 2px 0}',
+      '.kas-select option{background:var(--kas-panel);color:var(--kas-text)}',
+      '.kas-vsep{width:1px;height:16px;background:var(--kas-border);flex-shrink:0}',
+      '.kas-path{flex:1;min-width:40px;background:transparent;color:#e4e4e7;border:0;outline:none;font:12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;user-select:text}',
+      '.kas-path::placeholder{color:var(--kas-placeholder)}',
+      '.kas-errbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;background:var(--kas-surface);color:var(--kas-muted);border:1px solid var(--kas-border);border-radius:7px;font:12px/1 inherit;cursor:pointer;flex-shrink:0}',
+      '.kas-errbtn:hover{background:#242428;color:var(--kas-text)}',
+      '.kas-errbtn-has{border-color:rgba(244,63,94,0.45);background:rgba(244,63,94,0.12);color:var(--kas-danger)}',
+      '.kas-errbtn-has:hover{background:rgba(244,63,94,0.20)}',
+      '.kas-ro-badge{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:999px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);color:var(--kas-warn);font-size:10.5px;font-weight:600;white-space:nowrap;flex-shrink:0}',
+      '.kas-stage{position:relative;flex:1;min-height:180px;background:var(--kas-bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:24px 24px 64px}',
+      '.kas-stage-empty{align-items:center;padding:24px}',
+      '.kas-stage-full{padding:0}',
+      '.kas-frame-wrap{position:relative;background:var(--kas-bg);border:1px solid var(--kas-border);border-radius:8px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,0.55);flex-shrink:0}',
+      '.kas-frame-wrap-full{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}',
+      '.kas-iframe{display:block;border:0;width:100%;height:100%;background:var(--kas-bg)}',
+      '.kas-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:20;cursor:crosshair;touch-action:none}',
+      '.kas-popover{position:absolute;z-index:35;display:flex;align-items:center;gap:4px;padding:4px;background:var(--kas-panel);border:1px solid #3f3f46;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,0.65);min-width:230px;max-width:300px}',
+      '.kas-popover input{flex:1;min-width:140px;height:26px;background:var(--kas-surface);color:var(--kas-text);border:1px solid var(--kas-border-strong);border-radius:5px;padding:0 8px;font:12px/1.2 inherit;outline:none;user-select:text}',
+      '.kas-pill-wrap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:4px;padding:4px 6px;background:rgba(20,20,20,0.94);border:1px solid var(--kas-border);border-radius:999px;max-width:calc(100% - 20px);overflow-x:auto}',
+      '.kas-pill-wrap::-webkit-scrollbar{height:0}',
+      '.kas-pill-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;background:transparent;color:var(--kas-muted);border:0;border-radius:999px;font:12px/1 inherit;font-weight:500;cursor:pointer;white-space:nowrap;transition:background 120ms,color 120ms}',
+      '.kas-pill-btn:hover:not(:disabled){background:#242428;color:var(--kas-text)}',
+      '.kas-pill-btn:disabled{opacity:0.45;cursor:not-allowed}',
+      '.kas-pill-btn-active{background:#2a2a2f;color:var(--kas-text);font-weight:600}',
+      '.kas-pill-btn-active:hover:not(:disabled){background:#303036;color:var(--kas-text)}',
+      '.kas-pill-icon{width:30px;padding:0;justify-content:center}',
+      '.kas-swatch{width:16px;height:16px;border-radius:999px;border:2px solid var(--kas-border);cursor:pointer;padding:0;flex-shrink:0;transition:transform 100ms,border-color 100ms}',
+      '.kas-swatch-active{border-color:var(--kas-text);transform:scale(1.16)}',
+      '.kas-dock{background:var(--kas-panel);border-top:1px solid var(--kas-border);padding:10px;display:flex;flex-direction:column;gap:8px;max-height:38%;overflow:auto}',
+      '.kas-dock-error{background:rgba(244,63,94,0.10);border:1px solid rgba(244,63,94,0.35);border-radius:8px;padding:8px 10px;color:var(--kas-danger);font-size:12px;line-height:1.45;overflow-wrap:anywhere}',
+      '.kas-chips{display:flex;flex-wrap:wrap;gap:5px}',
+      '.kas-chip{display:inline-flex;align-items:center;gap:6px;height:24px;background:var(--kas-surface);border:1px solid var(--kas-border);border-radius:6px;padding:0 6px 0 8px;font-size:11.5px;color:#e4e4e7;max-width:260px}',
+      '.kas-chip-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}',
+      '.kas-chip-x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;background:transparent;border:0;color:var(--kas-muted);cursor:pointer;border-radius:4px;padding:0}',
+      '.kas-chip-x:hover{background:#242428;color:var(--kas-text)}',
+      '.kas-composer{display:flex;align-items:flex-end;gap:8px}',
+      '.kas-textarea{flex:1;min-width:0;background:var(--kas-surface);color:var(--kas-text);border:1px solid var(--kas-border-strong);border-radius:8px;padding:8px 10px;font:13px/1.4 inherit;resize:vertical;min-height:40px;max-height:110px;outline:none;box-sizing:border-box;user-select:text}',
+      '.kas-textarea::placeholder{color:var(--kas-placeholder);opacity:1}',
+      '.kas-textarea:disabled{background:#171719;color:#8f8f99;border-color:var(--kas-border-strong);cursor:not-allowed;resize:none}',
+      '.kas-textarea:disabled::placeholder{color:var(--kas-placeholder);opacity:1}',
+      '.kas-action-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;background:var(--kas-surface);color:#e4e4e7;border:1px solid #3f3f46;border-radius:8px;font:12.5px/1 inherit;font-weight:500;cursor:pointer;white-space:nowrap}',
+      '.kas-action-btn:hover:not(:disabled){background:#242428;border-color:var(--kas-border-strong)}',
+      '.kas-action-btn:disabled{background:#171719;color:#8f8f99;border-color:var(--kas-border);cursor:not-allowed}',
+      '.kas-action-primary{background:var(--kas-text);color:#0a0a0a;border-color:var(--kas-text);font-weight:600}',
+      '.kas-action-primary:hover:not(:disabled){background:#e4e4e7;border-color:#e4e4e7}',
+      '.kas-action-primary:disabled{background:var(--kas-surface);color:#8f8f99;border-color:var(--kas-border)}',
+      '.kas-status-ok{color:var(--kas-ok)}',
+      '.kas-status-err{color:var(--kas-danger)}',
+      '.kas-err-drawer{background:var(--kas-surface);border:1px solid rgba(244,63,94,0.35);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-height:125px;overflow:auto}',
+      '.kas-err-row{font:11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--kas-danger);word-break:break-word}',
+      '.kas-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
+      '.kas-empty{margin:auto;width:100%;max-width:560px;padding:32px;background:var(--kas-panel);border:1px solid var(--kas-border);border-radius:12px;display:flex;flex-direction:column;align-items:stretch;gap:24px;text-align:left}',
+      '.kas-empty-title{font-size:16px;line-height:1.35;font-weight:600;color:var(--kas-text);margin:0;text-align:center;overflow-wrap:anywhere}',
+      '.kas-port-form{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;margin:0 auto}',
+      '.kas-label{display:block;margin:0;font-size:12px;line-height:1.35;font-weight:600;color:#d4d4d8}',
+      '.kas-port-row{display:flex;align-items:center;gap:8px}',
+      '.kas-input{flex:1;min-width:0;width:100%;height:36px;background:var(--kas-surface);color:var(--kas-text);border:1px solid var(--kas-border-strong);border-radius:8px;padding:0 10px;font:13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none;user-select:text}',
+      '.kas-input::placeholder{color:var(--kas-placeholder);opacity:1}',
+      '.kas-input:focus-visible{border-color:#d4d4d8}',
+      '.kas-input[aria-invalid="true"]{border-color:var(--kas-danger)}',
+      '.kas-input:disabled{background:#171719;color:#8f8f99;border-color:var(--kas-border-strong);cursor:not-allowed}',
+      '.kas-field-error{margin:0;font-size:12px;line-height:1.45;color:var(--kas-danger);overflow-wrap:anywhere}',
+      '.kas-steps{list-style:none;margin:0 auto;padding:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;font-size:13px;line-height:1.5;color:#d4d4d8;text-align:left}',
+      '.kas-steps li{margin:0;padding:0;overflow-wrap:anywhere}',
+      '.kas-steps code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--kas-text);background:var(--kas-surface);border:1px solid #3f3f46;border-radius:4px;padding:1px 5px}',
+      '.kas-empty-actions{display:flex;justify-content:center}',
+      '.kas-link-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 10px;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--kas-muted);font:12.5px/1.2 inherit;font-weight:500;cursor:pointer}',
+      '.kas-link-btn:hover:not(:disabled){background:var(--kas-surface);color:var(--kas-text)}',
+      '.kas-link-btn:disabled{color:#8f8f99;background:transparent;cursor:not-allowed}',
+      '.kas-candidates{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;margin:0 auto}',
+      '.kas-candidates .kas-action-btn{justify-content:flex-start;width:100%;height:auto;min-height:36px;padding:8px 10px;white-space:normal;text-align:left;overflow:hidden;text-overflow:ellipsis}',
+      '@container kas (max-width: 640px){',
+      '  .kas-topbar{gap:4px;padding:6px 8px}',
+      '  .kas-brand{width:28px;height:28px}',
+      '  .kas-address{min-width:0;height:30px}',
+      '  .kas-vp-group{display:none}',
+      '  .kas-vp-select{display:block}',
+      '  .kas-stage{padding:16px 12px 56px}',
+      '  .kas-stage-empty{padding:16px 12px}',
+      '  .kas-empty{padding:20px;gap:24px}',
+      '  .kas-port-row{flex-direction:column;align-items:stretch}',
+      '  .kas-port-row .kas-input{flex:none;height:36px;width:100%}',
+      '  .kas-port-row .kas-action-btn{width:100%}',
+      '  .kas-candidates{max-width:100%}',
+      '  .kas-dock{padding:8px}',
       '}',
-      '@container dshas (max-width: 460px){',
-      '  .dshas-topbar{flex-wrap:wrap;row-gap:6px}',
-      '  .dshas-address{order:10;flex:1 0 100%;width:100%;min-width:0}',
-      '  .dshas-select{max-width:55%}',
-      '  .dshas-ibtn{padding:0 6px}',
-      '  .dshas-ro-badge{padding:0 6px;font-size:10px}',
-      '  .dshas-composer{gap:6px}',
-      '  .dshas-textarea{padding:7px 8px}',
-      '  .dshas-action-btn{padding:0 10px}',
+      '@container kas (max-width: 460px){',
+      '  .kas-topbar{flex-wrap:wrap;row-gap:6px}',
+      '  .kas-address{order:10;flex:1 0 100%;width:100%;min-width:0}',
+      '  .kas-select{max-width:55%}',
+      '  .kas-ibtn{padding:0 6px}',
+      '  .kas-ro-badge{padding:0 6px;font-size:10px}',
+      '  .kas-composer{gap:6px}',
+      '  .kas-textarea{padding:7px 8px}',
+      '  .kas-action-btn{padding:0 10px}',
       '}',
     ].join('\n')
 
@@ -395,7 +395,7 @@ window.__ModuleLoader__.load({
       var bestScore = -1
       for (var i = 0; i < nodes.length; i += 1) {
         var node = nodes[i]
-        if (node.closest && node.closest('.dshas-root')) continue
+        if (node.closest && node.closest('.kas-root')) continue
         var rect = node.getBoundingClientRect()
         if (rect.width < 40 || rect.height < 16) continue
         var score = 1
@@ -471,7 +471,7 @@ window.__ModuleLoader__.load({
       if (!target) return ''
       var clean = rawPath && rawPath.startsWith('/') ? rawPath : '/' + (rawPath || '')
       var sep = clean.indexOf('?') === -1 ? '?' : '&'
-      var bust = sep + '_dshas=' + Date.now()
+      var bust = sep + '_kas=' + Date.now()
       if (target.kind === 'workspace') {
         return PREFIX + '/workspace/' + encodeURIComponent(target.sessionId) + clean + bust
       }
@@ -492,7 +492,7 @@ window.__ModuleLoader__.load({
       if (search && search.length > 1) {
         try {
           var params = new URLSearchParams(search.slice(1))
-          params.delete('_dshas')
+          params.delete('_kas')
           var str = params.toString()
           if (str) cleanSearch = '?' + str
         } catch (_) {
@@ -1110,7 +1110,7 @@ window.__ModuleLoader__.load({
         var lines = []
         var targetLabel = activeTarget ? activeTarget.label : (projectName || 'Active workspace')
         var relPath = pathInput && pathInput.startsWith('/') ? pathInput : '/' + (pathInput || '')
-        lines.push('[DSH AI Studio Feedback]')
+        lines.push('[Kentaur AI Studio Feedback]')
         lines.push('Workspace: ' + (projectName || 'active') + ' | Target: ' + targetLabel + ' (' + relPath + ')')
         if (includeErrorsOnly) {
           lines.push('')
@@ -1207,8 +1207,8 @@ window.__ModuleLoader__.load({
         // to this preview path (app session cookies) while DSH cookies are
         // filtered server-side before reaching Chromium.
         var captureUrl = activeTarget.kind === 'workspace'
-          ? PREFIX + '/workspace/' + encodeURIComponent(activeTarget.sessionId || sid) + '/__dshas_screenshot'
-          : PREFIX + '/preview/' + encodeURIComponent(String(activeTarget.port)) + '/__dshas_screenshot'
+          ? PREFIX + '/workspace/' + encodeURIComponent(activeTarget.sessionId || sid) + '/__kas_screenshot'
+          : PREFIX + '/preview/' + encodeURIComponent(String(activeTarget.port)) + '/__kas_screenshot'
 
         fetch(captureUrl, {
           method: 'POST',
@@ -1245,7 +1245,7 @@ window.__ModuleLoader__.load({
           .then(function (blob) {
             setSending(false)
             if (editor) {
-              var file = new File([blob], 'dsh-ai-studio-annotated-' + Date.now() + '.png', { type: 'image/png' })
+              var file = new File([blob], 'kentaur-ai-studio-annotated-' + Date.now() + '.png', { type: 'image/png' })
               dispatchPasteFile(editor, file)
             }
             setTimeout(function () { attachText(editor, text) }, 90)
@@ -1262,7 +1262,7 @@ window.__ModuleLoader__.load({
       var frameStyle = isFull
         ? {}
         : { width: vpObj.width + 'px', minWidth: vpObj.width + 'px', height: vpObj.height + 'px' }
-      var portInputId = 'dshas-local-port-' + String(sid || 'session').replace(/[^A-Za-z0-9_-]/g, '')
+      var portInputId = 'kas-local-port-' + String(sid || 'session').replace(/[^A-Za-z0-9_-]/g, '')
       var cardError = portError || (status.kind === 'err' ? status.text : '')
       var emptyHeading = targets.length > 0
         ? t('candidatesTitle')
@@ -1270,41 +1270,41 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dshas-root' },
-        h('style', { 'data-dsh-ai-studio': 'styles' }, STYLES),
+        { className: 'kas-root' },
+        h('style', { 'data-kentaur-ai-studio': 'styles' }, STYLES),
 
         // 1) Compact toolbar: brand icon, navigation, workspace/route, viewports, actions
         h(
           'div',
-          { className: 'dshas-topbar' },
+          { className: 'kas-topbar' },
           h(
             'div',
             {
-              className: 'dshas-brand',
-              title: 'DSH AI Studio — by Kentaur Soft Inc.',
+              className: 'kas-brand',
+              title: 'Kentaur AI Studio — by Kentaur Soft Inc.',
               role: 'img',
-              'aria-label': 'DSH AI Studio by Kentaur Soft Inc.',
+              'aria-label': 'Kentaur AI Studio by Kentaur Soft Inc.',
             },
             h(WhaleLogo, { size: 22 }),
           ),
 
           h(
             'div',
-            { className: 'dshas-group' },
-            h('button', { type: 'button', className: 'dshas-ibtn', title: t('back'), 'aria-label': t('back'), disabled: !hasApp, onClick: function () { postToIframe({ type: 'history-back' }) } }, Icon('arrow-left', 14)),
-            h('button', { type: 'button', className: 'dshas-ibtn', title: t('forward'), 'aria-label': t('forward'), disabled: !hasApp, onClick: function () { postToIframe({ type: 'history-forward' }) } }, Icon('arrow-right', 14)),
-            h('button', { type: 'button', className: 'dshas-ibtn', title: t('reload'), 'aria-label': t('reload'), disabled: !hasApp, onClick: function () { if (hasApp) openTarget(activeTarget, pathInput) } }, Icon('rotate-cw', 14)),
+            { className: 'kas-group' },
+            h('button', { type: 'button', className: 'kas-ibtn', title: t('back'), 'aria-label': t('back'), disabled: !hasApp, onClick: function () { postToIframe({ type: 'history-back' }) } }, Icon('arrow-left', 14)),
+            h('button', { type: 'button', className: 'kas-ibtn', title: t('forward'), 'aria-label': t('forward'), disabled: !hasApp, onClick: function () { postToIframe({ type: 'history-forward' }) } }, Icon('arrow-right', 14)),
+            h('button', { type: 'button', className: 'kas-ibtn', title: t('reload'), 'aria-label': t('reload'), disabled: !hasApp, onClick: function () { if (hasApp) openTarget(activeTarget, pathInput) } }, Icon('rotate-cw', 14)),
           ),
 
           h(
             'div',
-            { className: 'dshas-address' },
+            { className: 'kas-address' },
             activeTarget && activeTarget.kind === 'workspace' ? Icon('folder-code', 14) : Icon('globe', 14),
-            h('span', { className: 'dshas-dot' + (hasApp ? '' : ' dshas-dot-idle') }),
+            h('span', { className: 'kas-dot' + (hasApp ? '' : ' kas-dot-idle') }),
             h(
               'select',
               {
-                className: 'dshas-select',
+                className: 'kas-select',
                 value: selectedId,
                 'aria-label': 'Select workspace app',
                 title: 'Select workspace app',
@@ -1319,9 +1319,9 @@ window.__ModuleLoader__.load({
                     return h('option', { key: item.id, value: item.id }, item.label)
                   }),
             ),
-            h('span', { className: 'dshas-vsep' }),
+            h('span', { className: 'kas-vsep' }),
             h('input', {
-              className: 'dshas-path',
+              className: 'kas-path',
               value: pathInput,
               placeholder: '/',
               'aria-label': 'Route path',
@@ -1330,7 +1330,7 @@ window.__ModuleLoader__.load({
             }),
             h('button', {
               type: 'button',
-              className: 'dshas-ibtn',
+              className: 'kas-ibtn',
               title: t('go'),
               'aria-label': t('go'),
               disabled: !hasApp,
@@ -1340,7 +1340,7 @@ window.__ModuleLoader__.load({
 
           h(
             'div',
-            { className: 'dshas-group dshas-vp-group', role: 'group', 'aria-label': 'Viewport size' },
+            { className: 'kas-group kas-vp-group', role: 'group', 'aria-label': 'Viewport size' },
             VIEWPORTS.map(function (v) {
               return h(
                 'button',
@@ -1350,7 +1350,7 @@ window.__ModuleLoader__.load({
                   title: v.title,
                   'aria-label': v.title,
                   disabled: !hasApp,
-                  className: 'dshas-ibtn dshas-vpbtn' + (hasApp && viewportId === v.id ? ' dshas-vpbtn-active' : ''),
+                  className: 'kas-ibtn kas-vpbtn' + (hasApp && viewportId === v.id ? ' kas-vpbtn-active' : ''),
                   onClick: function () { setViewportId(v.id) },
                 },
                 Icon(v.icon, v.compact ? 12 : 14),
@@ -1362,7 +1362,7 @@ window.__ModuleLoader__.load({
           h(
             'select',
             {
-              className: 'dshas-vp-select',
+              className: 'kas-vp-select',
               value: viewportId,
               disabled: !hasApp,
               'aria-label': 'Viewport size',
@@ -1375,12 +1375,12 @@ window.__ModuleLoader__.load({
           ),
 
           caps && caps.allowMutations === false
-            ? h('span', { className: 'dshas-ro-badge', title: t('readOnlyHint') }, Icon('lock', 12), h('span', null, t('readOnly')))
+            ? h('span', { className: 'kas-ro-badge', title: t('readOnlyHint') }, Icon('lock', 12), h('span', null, t('readOnly')))
             : null,
 
           h('button', {
             type: 'button',
-            className: 'dshas-ibtn',
+            className: 'kas-ibtn',
             title: t('openNewTab'),
             'aria-label': t('openNewTab'),
             disabled: !hasApp,
@@ -1396,7 +1396,7 @@ window.__ModuleLoader__.load({
                 'button',
                 {
                   type: 'button',
-                  className: 'dshas-errbtn dshas-errbtn-has',
+                  className: 'kas-errbtn kas-errbtn-has',
                   title: t('errorsTitle') + ' (' + runtimeErrors.length + ') — click to view',
                   'aria-label': t('errorsTitle') + ' (' + runtimeErrors.length + ')',
                   'aria-expanded': showErrors ? 'true' : 'false',
@@ -1411,20 +1411,20 @@ window.__ModuleLoader__.load({
         // 2) Live preview stage + 1:1 WYSIWYG transparent annotation overlay + floating AI Studio action pill
         h(
           'div',
-          { className: 'dshas-stage' + (isFull && hasApp ? ' dshas-stage-full' : '') + (!hasApp ? ' dshas-stage-empty' : '') },
+          { className: 'kas-stage' + (isFull && hasApp ? ' kas-stage-full' : '') + (!hasApp ? ' kas-stage-empty' : '') },
           iframeSrc
             ? h(
                 'div',
                 {
                   ref: frameWrapRef,
-                  className: 'dshas-frame-wrap' + (isFull ? ' dshas-frame-wrap-full' : ''),
+                  className: 'kas-frame-wrap' + (isFull ? ' kas-frame-wrap-full' : ''),
                   style: connecting ? Object.assign({}, frameStyle, { display: 'none' }) : frameStyle,
                 },
                 h('iframe', {
                   ref: iframeRef,
-                  className: 'dshas-iframe',
+                  className: 'kas-iframe',
                   src: iframeSrc,
-                  title: 'DSH AI Studio Preview',
+                  title: 'Kentaur AI Studio Preview',
                   sandbox: 'allow-scripts allow-forms allow-same-origin allow-downloads allow-modals',
                   referrerPolicy: 'no-referrer',
                   onLoad: onPreviewFrameLoad,
@@ -1432,7 +1432,7 @@ window.__ModuleLoader__.load({
                 mode === 'annotate' || shapes.length > 0
                   ? h('canvas', {
                       ref: overlayCanvasRef,
-                      className: 'dshas-overlay',
+                      className: 'kas-overlay',
                       style: { pointerEvents: mode === 'annotate' ? 'auto' : 'none' },
                       onMouseDown: onOverlayDown,
                       onMouseMove: onOverlayMove,
@@ -1443,7 +1443,7 @@ window.__ModuleLoader__.load({
                 popover
                   ? h(
                       'div',
-                      { className: 'dshas-popover', style: { left: popover.left + 'px', top: popover.top + 'px' } },
+                      { className: 'kas-popover', style: { left: popover.left + 'px', top: popover.top + 'px' } },
                       h('input', {
                         type: 'text',
                         autoFocus: true,
@@ -1455,8 +1455,8 @@ window.__ModuleLoader__.load({
                           else if (e.key === 'Escape') { e.preventDefault(); setPopover(null) }
                         },
                       }),
-                      h('button', { type: 'button', className: 'dshas-ibtn dshas-ibtn-active', title: 'Save', 'aria-label': 'Save', onClick: commitPopover }, Icon('check', 14)),
-                      h('button', { type: 'button', className: 'dshas-ibtn', title: 'Cancel', 'aria-label': 'Cancel', onClick: function () { setPopover(null) } }, Icon('x', 14)),
+                      h('button', { type: 'button', className: 'kas-ibtn kas-ibtn-active', title: 'Save', 'aria-label': 'Save', onClick: commitPopover }, Icon('check', 14)),
+                      h('button', { type: 'button', className: 'kas-ibtn', title: 'Cancel', 'aria-label': 'Cancel', onClick: function () { setPopover(null) } }, Icon('x', 14)),
                     )
                   : null,
               )
@@ -1464,19 +1464,19 @@ window.__ModuleLoader__.load({
           !hasApp
             ? h(
                 'div',
-                { className: 'dshas-empty' },
-                h('h2', { className: 'dshas-empty-title' }, emptyHeading),
+                { className: 'kas-empty' },
+                h('h2', { className: 'kas-empty-title' }, emptyHeading),
                 targets.length > 0
                   ? h(
                       'div',
-                      { className: 'dshas-candidates' },
+                      { className: 'kas-candidates' },
                       targets.map(function (item) {
                         return h(
                           'button',
                           {
                             key: item.id,
                             type: 'button',
-                            className: 'dshas-action-btn',
+                            className: 'kas-action-btn',
                             title: 'Confirm and preview ' + item.label,
                             onClick: function () { openTarget(item, item.defaultPath || '/') },
                           },
@@ -1488,18 +1488,18 @@ window.__ModuleLoader__.load({
                 h(
                   'form',
                   {
-                    className: 'dshas-port-form',
+                    className: 'kas-port-form',
                     noValidate: true,
                     'aria-busy': connecting ? 'true' : 'false',
                     onSubmit: function (e) { e.preventDefault(); connectManualPort() },
                   },
-                  h('label', { className: 'dshas-label', htmlFor: portInputId }, t('localPortLabel')),
+                  h('label', { className: 'kas-label', htmlFor: portInputId }, t('localPortLabel')),
                   h(
                     'div',
-                    { className: 'dshas-port-row' },
+                    { className: 'kas-port-row' },
                     h('input', {
                       id: portInputId,
-                      className: 'dshas-input',
+                      className: 'kas-input',
                       type: 'text',
                       inputMode: 'numeric',
                       autoComplete: 'off',
@@ -1507,7 +1507,7 @@ window.__ModuleLoader__.load({
                       placeholder: t('manualPortPlaceholder'),
                       disabled: connecting,
                       'aria-invalid': cardError ? 'true' : undefined,
-                      'aria-describedby': cardError ? 'dshas-port-error' : undefined,
+                      'aria-describedby': cardError ? 'kas-port-error' : undefined,
                       onChange: function (e) {
                         var next = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 5)
                         setManualPortIn(next)
@@ -1519,7 +1519,7 @@ window.__ModuleLoader__.load({
                       'button',
                       {
                         type: 'submit',
-                        className: 'dshas-action-btn dshas-action-primary',
+                        className: 'kas-action-btn kas-action-primary',
                         title: connecting ? t('connecting') : t('manualConnect'),
                         disabled: connecting,
                       },
@@ -1527,26 +1527,26 @@ window.__ModuleLoader__.load({
                     ),
                   ),
                   cardError
-                    ? h('p', { className: 'dshas-field-error', id: 'dshas-port-error', role: 'alert' }, cardError)
+                    ? h('p', { className: 'kas-field-error', id: 'kas-port-error', role: 'alert' }, cardError)
                     : null,
                 ),
                 targets.length === 0
                   ? h(
                       'ul',
-                      { className: 'dshas-steps' },
+                      { className: 'kas-steps' },
                       h('li', null, 'Start a dev server'),
                       h('li', null, 'Add ', h('code', null, 'index.html')),
-                      h('li', null, 'Add ', h('code', null, '.dsh-ai-studio.json')),
+                      h('li', null, 'Add ', h('code', null, '.kentaur-ai-studio.json')),
                     )
                   : null,
                 h(
                   'div',
-                  { className: 'dshas-empty-actions' },
+                  { className: 'kas-empty-actions' },
                   h(
                     'button',
                     {
                       type: 'button',
-                      className: 'dshas-link-btn',
+                      className: 'kas-link-btn',
                       title: t('refreshTargets'),
                       disabled: connecting,
                       onClick: function () { fetchTargets(sid, true, true) },
@@ -1561,16 +1561,16 @@ window.__ModuleLoader__.load({
           hasApp
             ? h(
                 'div',
-                { className: 'dshas-pill-wrap', role: 'toolbar', 'aria-label': 'Studio tools' },
+                { className: 'kas-pill-wrap', role: 'toolbar', 'aria-label': 'Studio tools' },
                 h(
                   'button',
-                  { type: 'button', className: 'dshas-pill-btn' + (mode === 'browse' ? ' dshas-pill-btn-active' : ''), onClick: function () { setMode('browse') } },
+                  { type: 'button', className: 'kas-pill-btn' + (mode === 'browse' ? ' kas-pill-btn-active' : ''), onClick: function () { setMode('browse') } },
                   Icon('mouse-pointer-2', 14),
                   h('span', null, t('modeBrowse')),
                 ),
                 h(
                   'button',
-                  { type: 'button', className: 'dshas-pill-btn' + (mode === 'pick' ? ' dshas-pill-btn-active' : ''), onClick: function () { setMode('pick') } },
+                  { type: 'button', className: 'kas-pill-btn' + (mode === 'pick' ? ' kas-pill-btn-active' : ''), onClick: function () { setMode('pick') } },
                   Icon('crosshair', 14),
                   h('span', null, t('modePick')),
                 ),
@@ -1578,7 +1578,7 @@ window.__ModuleLoader__.load({
                   'button',
                   {
                     type: 'button',
-                    className: 'dshas-pill-btn' + (mode === 'annotate' ? ' dshas-pill-btn-active' : ''),
+                    className: 'kas-pill-btn' + (mode === 'annotate' ? ' kas-pill-btn-active' : ''),
                     onClick: function () {
                       postToIframe({ type: 'get-view-state' })
                       setMode(function (m) { return m === 'annotate' ? 'browse' : 'annotate' })
@@ -1589,7 +1589,7 @@ window.__ModuleLoader__.load({
                 ),
                 mode === 'annotate'
                   ? [
-                      h('span', { key: 'sep1', className: 'dshas-vsep' }),
+                      h('span', { key: 'sep1', className: 'kas-vsep' }),
                       [
                         { id: 'pen', icon: 'pencil', label: t('toolPen') },
                         { id: 'rect', icon: 'square', label: t('toolRect') },
@@ -1604,31 +1604,31 @@ window.__ModuleLoader__.load({
                             type: 'button',
                             title: tool.label,
                             'aria-label': tool.label,
-                            className: 'dshas-pill-btn dshas-pill-icon' + (drawTool === tool.id ? ' dshas-pill-btn-active' : ''),
+                            className: 'kas-pill-btn kas-pill-icon' + (drawTool === tool.id ? ' kas-pill-btn-active' : ''),
                             onClick: function () { setDrawTool(tool.id) },
                           },
                           Icon(tool.icon, 14),
                         )
                       }),
-                      h('span', { key: 'sep2', className: 'dshas-vsep' }),
+                      h('span', { key: 'sep2', className: 'kas-vsep' }),
                       COLORS.map(function (c) {
                         return h('button', {
                           key: c.hex,
                           type: 'button',
                           title: c.name,
                           'aria-label': c.name,
-                          className: 'dshas-swatch' + (drawColor === c.hex ? ' dshas-swatch-active' : ''),
+                          className: 'kas-swatch' + (drawColor === c.hex ? ' kas-swatch-active' : ''),
                           style: { background: c.hex },
                           onClick: function () { setDrawColor(c.hex) },
                         })
                       }),
-                      h('span', { key: 'sep3', className: 'dshas-vsep' }),
+                      h('span', { key: 'sep3', className: 'kas-vsep' }),
                       h('button', {
                         key: 'undo',
                         type: 'button',
                         title: t('undo'),
                         'aria-label': t('undo'),
-                        className: 'dshas-pill-btn dshas-pill-icon',
+                        className: 'kas-pill-btn kas-pill-icon',
                         disabled: shapes.length === 0,
                         onClick: function () { setShapes(function (prev) { return prev.slice(0, -1) }) },
                       }, Icon('undo-2', 14)),
@@ -1637,7 +1637,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         title: t('clearDraw'),
                         'aria-label': t('clearDraw'),
-                        className: 'dshas-pill-btn dshas-pill-icon',
+                        className: 'kas-pill-btn kas-pill-icon',
                         disabled: shapes.length === 0,
                         onClick: function () { setShapes([]) },
                       }, Icon('trash-2', 14)),
@@ -1646,7 +1646,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         title: t('exitAnnotate'),
                         'aria-label': t('exitAnnotate'),
-                        className: 'dshas-pill-btn dshas-pill-icon',
+                        className: 'kas-pill-btn kas-pill-icon',
                         onClick: function () { setMode('browse') },
                       }, Icon('x', 14)),
                     ]
@@ -1658,24 +1658,24 @@ window.__ModuleLoader__.load({
         // 3) Bottom dock (errors, pinned elements, composer)
         h(
           'div',
-          { className: 'dshas-dock' },
+          { className: 'kas-dock' },
           hasApp && status.kind === 'err'
-            ? h('div', { className: 'dshas-dock-error', role: 'alert' }, status.text)
+            ? h('div', { className: 'kas-dock-error', role: 'alert' }, status.text)
             : null,
 
           showErrors && runtimeErrors.length > 0
             ? h(
                 'div',
-                { className: 'dshas-err-drawer' },
+                { className: 'kas-err-drawer' },
                 runtimeErrors.map(function (err, idx) {
-                  return h('div', { key: idx, className: 'dshas-err-row' }, '[' + err.kind + '] ' + err.message)
+                  return h('div', { key: idx, className: 'kas-err-row' }, '[' + err.kind + '] ' + err.message)
                 }),
                 h(
                   'div',
                   null,
                   h(
                     'button',
-                    { type: 'button', className: 'dshas-action-btn', onClick: function () { sendToChat(true) } },
+                    { type: 'button', className: 'kas-action-btn', onClick: function () { sendToChat(true) } },
                     Icon('send', 14),
                     h('span', null, t('sendErrors')),
                   ),
@@ -1686,19 +1686,19 @@ window.__ModuleLoader__.load({
           pickedElements.length > 0
             ? h(
                 'div',
-                { className: 'dshas-chips' },
+                { className: 'kas-chips' },
                 pickedElements.map(function (el) {
                   var fullTitle = el.selector + (el.sourceHint ? ' (' + el.sourceHint + ')' : '')
                   return h(
                     'span',
-                    { key: el.uid, className: 'dshas-chip', title: fullTitle },
+                    { key: el.uid, className: 'kas-chip', title: fullTitle },
                     Icon('crosshair', 12),
-                    h('span', { className: 'dshas-chip-lbl' }, el.label || el.selector),
+                    h('span', { className: 'kas-chip-lbl' }, el.label || el.selector),
                     h(
                       'button',
                       {
                         type: 'button',
-                        className: 'dshas-chip-x',
+                        className: 'kas-chip-x',
                         title: 'Remove element',
                         'aria-label': 'Remove element',
                         onClick: function () {
@@ -1714,9 +1714,9 @@ window.__ModuleLoader__.load({
 
           h(
             'div',
-            { className: 'dshas-composer' },
+            { className: 'kas-composer' },
             h('textarea', {
-              className: 'dshas-textarea',
+              className: 'kas-textarea',
               rows: 2,
               value: promptText,
               disabled: !hasApp,
@@ -1735,7 +1735,7 @@ window.__ModuleLoader__.load({
                   'button',
                   {
                     type: 'button',
-                    className: 'dshas-action-btn',
+                    className: 'kas-action-btn',
                     title: t('clearAll'),
                     'aria-label': t('clearAll'),
                     onClick: function () {
@@ -1753,7 +1753,7 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'dshas-action-btn dshas-action-primary',
+                className: 'kas-action-btn kas-action-primary',
                 title: sending ? t('sending') : t('sendToChat'),
                 disabled: sending || !hasApp || (!promptText.trim() && pickedElements.length === 0 && shapes.length === 0 && mode !== 'annotate'),
                 onClick: function () { sendToChat(false) },
@@ -1765,7 +1765,7 @@ window.__ModuleLoader__.load({
 
           h(
             'div',
-            { className: 'dshas-sr-only', 'aria-live': 'polite' },
+            { className: 'kas-sr-only', 'aria-live': 'polite' },
             status.text,
           ),
         ),
@@ -1774,14 +1774,14 @@ window.__ModuleLoader__.load({
 
     function applyHostTabFix() {
       if (typeof document === 'undefined' || !document.head) return function () {}
-      var STYLE_ID = 'dsh-ai-studio-tab-fix'
+      var STYLE_ID = 'kentaur-ai-studio-tab-fix'
       var style = document.getElementById(STYLE_ID)
       if (!style) {
         style = document.createElement('style')
         style.id = STYLE_ID
         style.textContent = [
-          '[data-dsh-ai-studio-tab]{padding-right:30px !important}',
-          '[data-dsh-ai-studio-tab] [class*="tabTitle"]{mask-image:none !important;-webkit-mask-image:none !important;overflow:visible !important}',
+          '[data-kentaur-ai-studio-tab]{padding-right:30px !important}',
+          '[data-kentaur-ai-studio-tab] [class*="tabTitle"]{mask-image:none !important;-webkit-mask-image:none !important;overflow:visible !important}',
         ].join('\n')
         document.head.appendChild(style)
       }
@@ -1791,8 +1791,8 @@ window.__ModuleLoader__.load({
           for (var i = 0; i < tabs.length; i += 1) {
             var el = tabs[i]
             var text = String(el.textContent || '')
-            if (text.indexOf('DSH AI Studio') !== -1 && el.getAttribute('data-dsh-ai-studio-tab') !== '1') {
-              el.setAttribute('data-dsh-ai-studio-tab', '1')
+            if (text.indexOf('Kentaur AI Studio') !== -1 && el.getAttribute('data-kentaur-ai-studio-tab') !== '1') {
+              el.setAttribute('data-kentaur-ai-studio-tab', '1')
             }
           }
         } catch (_) {}
@@ -1814,8 +1814,8 @@ window.__ModuleLoader__.load({
         try { clearTimeout(timer) } catch (_) {}
         try { if (observer) observer.disconnect() } catch (_) {}
         try {
-          var tabs = document.querySelectorAll('[data-dsh-ai-studio-tab]')
-          for (var i = 0; i < tabs.length; i += 1) tabs[i].removeAttribute('data-dsh-ai-studio-tab')
+          var tabs = document.querySelectorAll('[data-kentaur-ai-studio-tab]')
+          for (var i = 0; i < tabs.length; i += 1) tabs[i].removeAttribute('data-kentaur-ai-studio-tab')
         } catch (_) {}
         try { if (style && style.parentNode) style.parentNode.removeChild(style) } catch (_) {}
       }
@@ -1829,11 +1829,11 @@ window.__ModuleLoader__.load({
           }
         } catch (_) {}
         return function () {}
-      }, 'dsh-ai-studio: locale')
+      }, 'kentaur-ai-studio: locale')
 
       ctx.effect(function () {
         return applyHostTabFix()
-      }, 'dsh-ai-studio: host tab title fix')
+      }, 'kentaur-ai-studio: host tab title fix')
 
       var t = function (key) {
         return EN[key] || key
@@ -1861,7 +1861,7 @@ window.__ModuleLoader__.load({
             },
           ],
         })
-      }, 'dsh-ai-studio: tab type')
+      }, 'kentaur-ai-studio: tab type')
 
       ctx.effect(function () {
         return ctx.slots.inject('sidebar.right.pane.tab', function () {
@@ -1875,7 +1875,7 @@ window.__ModuleLoader__.load({
             StudioTab,
           )
         })
-      }, 'dsh-ai-studio: tab body')
+      }, 'kentaur-ai-studio: tab body')
     }
 
     exports.apply = apply

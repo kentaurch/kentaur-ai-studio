@@ -2,7 +2,7 @@
  * Loopback listener verification, strict port allowlist/denylist checks,
  * target path sanitization, sessionId validation, and non-invasive TCP probing.
  *
- * @module dsh-ai-studio/host/allowlist
+ * @module kentaur-ai-studio/host/allowlist
  */
 
 import net from 'node:net'

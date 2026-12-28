@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "kentaur-ai-studio": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/kentaur-ai-studio/bin/kentaur-ai-studio-mcp.mjs",
+        "--workspace",
+        "/absolute/path/to/your/app/workspace"
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 /**
- * Normalized configuration for DSH AI Studio (`dsh-ai-studio`).
+ * Normalized configuration for Kentaur AI Studio (`kentaur-ai-studio`).
  * 100% generic & dependency-free — zero host-specific or vendor-specific ports.
  * Host operators can tighten `proxy.blockedPorts` / `proxy.allowedPorts` in
  * their deployment's profile `cordis.patch.yml`.
@@ -10,7 +10,7 @@
  *   3. proxy.blockedPorts (operator-private host blocks, e.g. reverse proxy/git/admin)
  *   4. proxy.allowedPorts (explicit allowlist; falls back to DEFAULT_ALLOWED_PORTS)
  *
- * @module dsh-ai-studio/host/config
+ * @module kentaur-ai-studio/host/config
  */
 
 /** Universally sensitive system/database/debugger ports never suitable for web preview. */

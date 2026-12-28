@@ -1,16 +1,16 @@
 /**
  * Generic, strictly workspace-scoped target discovery and confined static
- * `index.html` serving for DSH AI Studio (`dsh-ai-studio`).
+ * `index.html` serving for Kentaur AI Studio (`kentaur-ai-studio`).
  *
  * Strictly isolates each DSH session to its own workspace `cwd`:
- *   Tier 1 — Project manifest `<cwd>/.dsh-ai-studio.json` (read-only JSON)
+ *   Tier 1 — Project manifest `<cwd>/.kentaur-ai-studio.json` (read-only JSON)
  *   Tier 2 — Listening loopback server matching the active workspace
  *            (process cwd/cmdline, package.json port hint, or redirect-followed
  *             HTML <title> / `/api/health` identity for cross-UID services)
  *   Tier 3 — Confined static `index.html` inside the active workspace
  *   Tier 4 — Empty workspace-scoped state (NEVER leaks unrelated host projects)
  *
- * @module dsh-ai-studio/host/workspace
+ * @module kentaur-ai-studio/host/workspace
  */
 
 import { execFile } from 'node:child_process'
@@ -153,7 +153,7 @@ export async function resolveSessionCwd(ctx, sessionId) {
   return ''
 }
 
-/** Read optional `.dsh-ai-studio.json` and `package.json` metadata (strictly read-only). */
+/** Read optional `.kentaur-ai-studio.json` and `package.json` metadata (strictly read-only). */
 export async function readWorkspaceManifest(cwd) {
   const result = {
     manifestPort: null,
@@ -167,7 +167,7 @@ export async function readWorkspaceManifest(cwd) {
   const resolved = path.resolve(cwd)
 
   try {
-    const raw = await fs.readFile(path.join(resolved, '.dsh-ai-studio.json'), 'utf8')
+    const raw = await fs.readFile(path.join(resolved, '.kentaur-ai-studio.json'), 'utf8')
     if (raw.length <= 8192) {
       const parsed = JSON.parse(raw)
       if (parsed && typeof parsed === 'object') {
@@ -434,7 +434,7 @@ export function matchPortToWorkspace({
 }) {
   if (!cwd) return { matched: false, confidence: 'none', source: '' }
 
-  // Rule A: Explicit workspace manifest `.dsh-ai-studio.json`
+  // Rule A: Explicit workspace manifest `.kentaur-ai-studio.json`
   if (manifest && manifest.manifestPort === port) {
     return { matched: true, confidence: 'high', source: 'manifest' }
   }
@@ -659,7 +659,7 @@ function sendPlain(res, status, message) {
 }
 
 /**
- * Serve a confined static workspace root for `/dsh-ai-studio/workspace/<sessionId>/<relPath>`.
+ * Serve a confined static workspace root for `/kentaur-ai-studio/workspace/<sessionId>/<relPath>`.
  */
 export function createWorkspaceStaticHandler(options) {
   const { ctx, connection, proxyConfig, workspacePrefix, bridgePath, onInternalRequest = null, log = () => {} } = options
@@ -682,7 +682,7 @@ export function createWorkspaceStaticHandler(options) {
         const slashIdx = tail.indexOf('/')
         const rawSessionId = slashIdx === -1 ? tail : tail.slice(0, slashIdx)
         const rest = slashIdx === -1 ? '' : tail.slice(slashIdx)
-        if (rest === '/__dshas_screenshot') {
+        if (rest === '/__kas_screenshot') {
           let sessionId
           try {
             sessionId = decodeURIComponent(rawSessionId)

@@ -13,7 +13,7 @@
  *     confinement + per-capture random auth token
  *   - Tracks active child processes so plugin unload kills them cleanly
  *
- * @module dsh-ai-studio/host/screenshot
+ * @module kentaur-ai-studio/host/screenshot
  */
 
 import { spawn } from 'node:child_process'
@@ -201,7 +201,7 @@ export async function startEphemeralWorkspaceServer(rootDir) {
   const token = crypto.randomBytes(18).toString('hex')
   const server = http.createServer(async (req, res) => {
     try {
-      if (String(req.headers['x-dsh-capture-token'] || '') !== token) {
+      if (String(req.headers['x-kentaur-capture-token'] || '') !== token) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' })
         res.end('forbidden')
         return
@@ -381,7 +381,7 @@ export async function captureLoopbackScreenshot(input) {
   const rawTmp = os.tmpdir()
   // Keep Chromium SingletonSocket path well below Linux's ~108-byte Unix socket limit.
   const baseTmp = process.platform !== 'win32' && rawTmp.length > 32 ? '/tmp' : rawTmp
-  const tmpDir = await fs.mkdtemp(path.join(baseTmp, 'dshas-'))
+  const tmpDir = await fs.mkdtemp(path.join(baseTmp, 'kas-'))
   const profileDir = path.join(tmpDir, 'p')
 
   const argv = [
@@ -460,7 +460,7 @@ export async function captureLoopbackScreenshot(input) {
       if (!reqId) return
       if (isAllowedCaptureUrl(reqUrl, origin)) {
         const headerMap = Object.assign({}, (params.request && params.request.headers) || {})
-        if (ephemeral) headerMap['X-DSH-Capture-Token'] = ephemeral.token
+        if (ephemeral) headerMap['X-Kentaur-Capture-Token'] = ephemeral.token
         if (typeof input.cookies === 'string' && input.cookies.trim()) headerMap.Cookie = input.cookies
         const headers = Object.entries(headerMap).map(([name, value]) => ({ name, value: String(value) }))
         const continueParams = headers.length > 0
